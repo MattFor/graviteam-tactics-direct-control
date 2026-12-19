@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/MattFor/graviteam-tactics-direct-control)](https://github.com/MattFor/graviteam-tactics-direct-control/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Mod for Graviteam Tactics: Tunisia 1943 that lets you fight as one tank or one soldier.
+Mod for Graviteam Tactics: Tunisia 1943 and Mius-Front that lets you fight as one tank or one soldier.
 
 ![A Sherman that the player drives with W A S D fires its gun; the camera follows from behind.](docs/images/direct-control.png)
 
@@ -19,8 +19,8 @@ Mod for Graviteam Tactics: Tunisia 1943 that lets you fight as one tank or one s
 
 ## Requirements
 
-- Graviteam Tactics: Tunisia 1943 from Steam. Tested on Linux with Proton; not tested on Windows yet.
-- [Graviteam Tactics Modkit](https://github.com/MattFor/graviteam-tactics-modkit), which loads the mod.
+- Graviteam Tactics: Tunisia 1943 or Mius-Front from Steam. Tested on Linux with Proton; not tested on Windows yet.
+- [Graviteam Tactics Modkit](https://github.com/MattFor/graviteam-tactics-modkit) 1.0.1 or later, which loads the mod.
 
 ## Install
 
@@ -34,7 +34,8 @@ unzip graviteam-tactics-direct-control.zip
 ```
 
 On Windows, extract both zips into the game folder. Then start the game as usual. If `modkit/modkit.log` does not
-appear on Linux, set the Steam launch options to `WINEDLLOVERRIDES="dinput8=n,b" %command%`.
+appear on Linux, set the Steam launch options to `WINEDLLOVERRIDES="dinput8=n,b" %command%`. If Mius-Front stops
+at its start on Linux, also without mods, set it to Proton 10.0 (Properties, Compatibility).
 
 ## Usage
 

@@ -20,10 +20,19 @@ failed=0
 "$gt" run >/dev/null
 "$gt" wait --engine 'Load time [0-9.]+ seconds' -t 300 >/dev/null
 "$gt" wait --all 'mod direct-control.dll: loaded' -t 60 >/dev/null
-"$gt" cmd control do_pause >/dev/null # finish the deployment
-pause 6
-"$gt" cmd control do_pause >/dev/null # start the battle
-pause 2
+# The pause key ends a deployment, then stops and starts the clock. A press during the load is lost.
+timer() { "$gt" cmd read f32 @i_trigman:trigman+2a4 1; } # a trigger timer: it moves only while the clock runs
+runs() {
+    t=$(timer)
+    pause 1
+    [ "$(timer)" != "$t" ]
+}
+tries=0
+until runs || [ $tries = 5 ]; do
+    "$gt" cmd control do_pause >/dev/null
+    pause 4
+    tries=$((tries + 1))
+done
 unit=${GT_UNIT:-$("$gt" cmd objects i_techn:tec_ | head -1 | cut -d' ' -f1 | cut -d: -f2)}
 "$gt" cmd direct-control take "$unit" >/dev/null
 echo "driving $unit"
@@ -139,7 +148,6 @@ pause 5
 check "C stands up" "$(field prone) == 0"
 check "he turns to the aim point" "$(field aimed) == 1 && sin($(field yaw) - 0.5) ^ 2 < 0.01"
 
-rounds=$(field rounds)
 "$gt" cmd key 1 down >/dev/null
 tries=0
 until [ "$(field shots)" != "0 " ] || [ $tries = 10 ]; do
@@ -147,7 +155,8 @@ until [ "$(field shots)" != "0 " ] || [ $tries = 10 ]; do
     tries=$((tries + 1))
 done
 "$gt" cmd key 1 up >/dev/null
-check "the left button fires his rifle" "$(field shots) > 0 && $(field rounds) < $rounds"
+# shots only: the game also refills a soldier's rounds from what his squad carries
+check "the left button fires his weapon" "$(field shots) > 0"
 
 "$gt" cmd key 0xdc >/dev/null
 pause 1

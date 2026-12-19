@@ -84,4 +84,5 @@ gtctl cmd direct-control state                # what the unit does now
 gtctl cmd direct-control release
 ```
 
-`tests/battle` plays the saved battle without a window and checks each control.
+`tests/battle` plays the saved battle without a window and checks each control. `GT_UNIT` and `GT_SOLDIER` pick the
+tank and the soldier by name; the test picks a German rifleman by default. For Mius-Front, set `GT_APP=312980`.
