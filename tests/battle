@@ -66,10 +66,10 @@ pause 0.2
 "$gt" cmd key 1 up >/dev/null
 check "the left button fires the main gun" "$(field shots) == 1 && $(field loaded) == 0"
 
-fov=$("$gt" cmd read f32 @i_gamecam:gamecam+3c8 1)
+fov=$("$gt" cmd read f32 @i_gamecam:gamecam+3d8 1)
 "$gt" cmd key 0x56 >/dev/null # V
 pause 1
-check "V zooms the sight view in" "$("$gt" cmd read f32 @i_gamecam:gamecam+3c8 1) < $fov / 2"
+check "V zooms the sight view in" "$("$gt" cmd read f32 @i_gamecam:gamecam+3d8 1) < $fov / 2"
 "$gt" cmd key 0x56 >/dev/null
 
 tries=0
@@ -113,7 +113,7 @@ check "Space stops the tank" "($(field speed)) ^ 2 < 0.01"
 "$gt" cmd key 0xdc >/dev/null # the backslash key
 pause 1
 check "the toggle key gives the tank back" "$(field taken) == 0"
-check "and the view is as wide as before" "$("$gt" cmd read f32 @i_gamecam:gamecam+3c8 1) == $fov"
+check "and the view is as wide as before" "$("$gt" cmd read f32 @i_gamecam:gamecam+3d8 1) == $fov"
 
 # A soldier on foot. The saved battle has them only on the other side: the test plays that side while it takes him.
 unit=${GT_SOLDIER:-}
