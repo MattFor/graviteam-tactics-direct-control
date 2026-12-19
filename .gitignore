@@ -1,0 +1,7 @@
+/build/
+/dist/
+/cmake-build-*/
+.idea/
+.cache/
+.vscode/
+compile_commands.json

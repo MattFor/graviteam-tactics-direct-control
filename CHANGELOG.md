@@ -1,0 +1,10 @@
+# Changelog
+
+## [Unreleased]
+
+### Added
+
+- Drive the selected tank with W A S D, aim with the mouse, fire with the mouse buttons. The camera follows it.
+- A sight view, a choice of shell and an aim mark. The gunner allows for the drop of the shell.
+- Move a soldier on foot: he walks, runs, lies down, aims and fires.
+- Settings for the keys and the camera in `direct-control.ini`.
