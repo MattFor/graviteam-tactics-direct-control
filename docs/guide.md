@@ -68,7 +68,6 @@ in a battle.
 - A soldier fires his first weapon only. He throws no grenades.
 - Your soldier does not go to ground under fire as his squad does: he obeys you. A wounded or stunned soldier does
   not obey until he is fit again.
-- It is not checked yet that a shot from your unit damages what it hits.
 - The aim point treats a unit as a ball, so the ticks can catch a unit a little beside it.
 - Units of the other side that your side does not see stay hidden, also from this camera.
 
