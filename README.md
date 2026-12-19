@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/MattFor/graviteam-tactics-direct-control)](https://github.com/MattFor/graviteam-tactics-direct-control/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Mod for Graviteam Tactics: Tunisia 1943 that lets you fight as one tank or one soldier, with W A S D and the mouse.
+Mod for Graviteam Tactics: Tunisia 1943 that lets you fight as one tank or one soldier.
 
 ![A Sherman that the player drives with W A S D fires its gun; the camera follows from behind.](docs/images/direct-control.png)
 
