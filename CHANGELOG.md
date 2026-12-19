@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] - 17:34 CET 19-12-2026
 
 ### Added
 
@@ -8,3 +8,5 @@
 - A sight view, a choice of shell and an aim mark. The gunner allows for the drop of the shell.
 - Move a soldier on foot: he walks, runs, lies down, aims and fires.
 - Settings for the keys and the camera in `direct-control.ini`.
+
+[1.0.0]: https://github.com/MattFor/graviteam-tactics-direct-control/releases/tag/v1.0.0
