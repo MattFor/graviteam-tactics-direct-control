@@ -6,6 +6,10 @@
 
 - Release files carry a build provenance attestation. Check one with `gh attestation verify FILE -R MattFor/graviteam-tactics-direct-control`.
 
+### Fixed
+
+- A very long shell name is cut short. It could crash the game.
+
 ## [1.0.0] - 17:34 CET 19-12-2026
 
 ### Added

@@ -3,6 +3,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -245,7 +246,8 @@ namespace
 		gtm_shell type, next;
 		if ( !gt->vehicle_shell( vehicle, s.shell, &type ) )
 		{
-			int  length = snprintf( gun, sizeof gun, "   %s: %d   %s", type.name, type.rounds, s.loaded ? "loaded" : "loading" );
+			// snprintf counts what it cut off too
+			int  length = std::min( snprintf( gun, sizeof gun, "   %s: %d   %s", type.name, type.rounds, s.loaded ? "loaded" : "loading" ), ( int )sizeof gun - 1 );
 			bool other  = shell && shell - 1 != s.shell && !gt->vehicle_shell( vehicle, shell - 1, &next );
 			snprintf( gun + length, sizeof gun - ( size_t )length, other ? "   next %s" : "", next.name );
 		}
