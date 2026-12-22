@@ -152,8 +152,8 @@ check "S drives in reverse" "$(field speed) < -1 && $(field gear) < 0"
 "$gt" cmd key 0x53 up >/dev/null
 "$gt" cmd key 0x20 down >/dev/null # Space
 pause 2
-"$gt" cmd key 0x20 up >/dev/null
 check "Space stops the tank" "($(field speed)) ^ 2 < 0.01"
+"$gt" cmd key 0x20 up >/dev/null
 
 # F: a man of the crew gets out and the player goes on with him, then he gets in again.
 tank=$unit
