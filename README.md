@@ -6,7 +6,7 @@
 
 Mod for Graviteam Tactics: Tunisia 1943 and Mius-Front that lets you fight as one tank or one soldier.
 
-![A Sherman that the player drives with W A S D fires its gun; the camera follows from behind.](docs/images/direct-control.png)
+![Four views of Direct Control: a Sherman fires its gun, a tank drives in Mius-Front, the sight view aims along a line of tanks, and one soldier lies in the grass with his rifle](docs/images/showcase.png)
 
 ## Features
 
