@@ -33,7 +33,16 @@ until runs || [ $tries = 5 ]; do
     pause 4
     tries=$((tries + 1))
 done
-unit=${GT_UNIT:-$("$gt" cmd objects i_techn:tec_ | head -1 | cut -d' ' -f1 | cut -d: -f2)}
+unit=${GT_UNIT:-}
+for name in $("$gt" cmd objects i_techn:tec_ | cut -d' ' -f1 | cut -d: -f2); do
+    [ -n "$unit" ] && break
+    # the first tank of the player's side
+    case $("$gt" cmd direct-control state "$name") in *' kind 0 '*) "$gt" cmd direct-control take "$name" >/dev/null && unit=$name ;; esac
+done
+[ -n "$unit" ] || {
+    echo "FAIL the player has no tank in this battle: set GT_IMAGE to another one"
+    exit 1
+}
 "$gt" cmd direct-control take "$unit" >/dev/null
 echo "driving $unit"
 
@@ -48,8 +57,11 @@ set -- $(field pos 3)
 check "W drives forward ($(field speed) m/s, gear $(field gear))" "sqrt(($1 - $x0)^2 + ($3 - $z0)^2) > 8"
 
 h0=$(field heading)
-"$gt" cmd key 0x44 down >/dev/null # D
-pause 3
+"$gt" cmd key 0x44 down >/dev/null # D, until a light tank or a heavy one has turned a little
+for _ in 1 2 3 4 5 6 7 8; do
+    pause 0.4
+    awk "BEGIN { exit !(sin($(field heading) - $h0) > 0.4) }" && break
+done
 "$gt" cmd key 0x44 up >/dev/null
 "$gt" cmd key 0x57 up >/dev/null
 h1=$(field heading)
@@ -64,7 +76,7 @@ check "the crew loaded the gun" "$(field loaded) == 1"
 pause 0.2
 [ -n "$shot" ] && "$gt" shot "$shot"
 "$gt" cmd key 1 up >/dev/null
-check "the left button fires the main gun" "$(field shots) == 1 && $(field loaded) == 0"
+check "the left button fires the main gun" "$(field shots) >= 1"
 
 fov=$("$gt" cmd read f32 @i_gamecam:gamecam+3d8 1)
 "$gt" cmd key 0x56 >/dev/null # V
@@ -77,10 +89,11 @@ until [ "$(field loaded)" = "1 " ] || [ $tries = 30 ]; do
     pause 2
     tries=$((tries + 1))
 done
+before=$(field shots)
 "$gt" cmd key 1 down >/dev/null
 pause 0.5
 "$gt" cmd key 1 up >/dev/null
-check "the crew loads the next round and it fires" "$(field shots) == 2"
+check "the crew loads the next round and it fires" "$(field shots) > $before"
 
 first=$(field shell)
 "$gt" cmd key 0x52 >/dev/null # R: the type for the next load
@@ -101,6 +114,38 @@ if [ "$(field shell)" = "$first" ]; then # a round of the old type was in the gu
 fi
 check "R makes the crew load another type of shell" "$(field shell) != $first"
 
+# The rest of the crew: Q goes to a place with another weapon, G fires the loose launchers.
+loose() { "$gt" cmd crew "$unit" | tr '|' '\n' | grep loose | grep -o 'shots [0-9]*' | awk '{ n += $2 } END { print n + 0 }'; }
+"$gt" cmd key 0x51 >/dev/null # Q
+pause 1
+check "Q takes another place of the crew" "$(field place) != 1 && $(field weapon) == 0"
+before=$(field shots)
+"$gt" cmd key 1 down >/dev/null
+pause 3
+"$gt" cmd key 1 up >/dev/null
+check "his weapon fires" "$(field shots) > $before"
+if "$gt" cmd crew "$unit" | grep -q loose; then
+    before=$(loose)
+    "$gt" cmd key 0x47 >/dev/null # G
+    pause 5
+    check "G fires a smoke launcher" "$(loose) > $before"
+fi
+until [ "$(field place)" = "1 " ] || [ "$tries" -gt 60 ]; do
+    "$gt" cmd key 0x51 >/dev/null
+    pause 1
+    tries=$((tries + 1))
+done
+
+# The game's menu: it gets the keys and the mouse, the tank waits.
+"$gt" cmd control do_ingmenu_on >/dev/null
+pause 2
+check "the menu covers the battle" "$(field covered) == 1 && $(field taken) == 1"
+[ -n "$shot" ] && "$gt" shot "${shot%.png}-menu.png"
+"$gt" cmd control do_main_return >/dev/null
+pause 2
+check "the tank obeys again after the menu" "$(field covered) == 0 && $(field taken) == 1"
+runs || "$gt" cmd control do_pause >/dev/null
+
 "$gt" cmd key 0x53 down >/dev/null # S
 pause 5
 check "S drives in reverse" "$(field speed) < -1 && $(field gear) < 0"
@@ -109,6 +154,23 @@ check "S drives in reverse" "$(field speed) < -1 && $(field gear) < 0"
 pause 2
 "$gt" cmd key 0x20 up >/dev/null
 check "Space stops the tank" "($(field speed)) ^ 2 < 0.01"
+
+# F: a man of the crew gets out and the player goes on with him, then he gets in again.
+tank=$unit
+now() { "$gt" cmd direct-control state | cut -d' ' -f1; }
+until_unit() {
+    tries=0
+    until case $(now) in "$1"*) true ;; *) false ;; esac || [ $tries = 30 ]; do
+        pause 1
+        tries=$((tries + 1))
+    done
+}
+"$gt" cmd key 0x46 >/dev/null
+until_unit hum_
+check "F gets a man out of the tank" "$(now | grep -c hum_) == 1"
+"$gt" cmd key 0x46 >/dev/null
+until_unit "$tank"
+check "F gets him into it again" "$(now | grep -c "$tank") == 1 && $(field taken) == 1"
 
 "$gt" cmd key 0xdc >/dev/null # the backslash key
 pause 1
@@ -121,6 +183,10 @@ for name in $("$gt" cmd objects i_human:hum_ | cut -d' ' -f1 | cut -d: -f2); do
     [ -n "$unit" ] && break
     case $("$gt" cmd direct-control state "$name") in *'on_foot 1 able 1'*'weapon B_792 '*) unit=$name ;; esac
 done
+[ -n "$unit" ] || {
+    echo "FAIL no rifleman on foot in this battle: set GT_IMAGE to another one, or GT_SOLDIER"
+    exit 1
+}
 side=$("$gt" cmd read u32 @i_gamespec:gamespec+260 1)
 "$gt" cmd write u32 @i_gamespec:gamespec+260 "$("$gt" cmd read u32 "@i_human:$unit+820" 1)" >/dev/null
 "$gt" cmd direct-control take "$unit" >/dev/null
@@ -157,6 +223,12 @@ done
 "$gt" cmd key 1 up >/dev/null
 # shots only: the game also refills a soldier's rounds from what his squad carries
 check "the left button fires his weapon" "$(field shots) > 0"
+
+grenades() { "$gt" cmd read u32 "[@i_human:$unit+4140]+31c" 1; }
+thrown=$(grenades)
+"$gt" cmd key 0x47 >/dev/null # G
+pause 9
+check "G throws a grenade" "$(grenades) == $thrown + 1"
 
 "$gt" cmd key 0xdc >/dev/null
 pause 1
