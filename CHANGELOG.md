@@ -27,6 +27,7 @@ This version needs the modkit 1.1.0 or later. Update both.
 - A gunner or commander who stands in the open hatch goes inside, or out to his machine gun. His weapon did not obey before.
 - A towed gun stays with you when its squad marches on. Its gunner was never ready to fire before.
 - A machine gun in a pillbox aims and fires.
+- Time goes back to normal speed when you take a unit. Some missions speed a calm time up, and nobody can drive then.
 - The driver and the gunners of a carrier stay with you. They got out with the squad before.
 - A very long shell name is cut short. It could crash the game.
 

@@ -30,6 +30,7 @@ soldier goes where you send him and fires where you aim.
 While you have a unit, the game does not get the keys and buttons in the table. All other keys work as usual:
 pause, time speed, orders for other units. When you open the menu or the map, the game has all keys and the mouse
 again until you close it. Your unit waits. You can also take a unit from the map: the camera goes down to it.
+Time goes back to normal speed when you take a unit.
 
 ## Kinds of units
 
