@@ -402,6 +402,12 @@ namespace
 				return;
 			}
 		}
+		if ( !vehicle && !soldier )
+		{
+			// the game's own use of the key, indirect fire, must not start with the same press
+			void* unit = gt->in_battle() ? gt->selected() : nullptr;
+			gt->capture_key( set.toggle, unit && gt->unit_is_players( unit ) );
+		}
 		if ( gt->key_pressed( set.toggle ) )
 		{
 			vehicle || soldier ? release() : ( void )take( gt->selected() );
