@@ -1,35 +1,35 @@
 // Direct Control: take over any vehicle, gun or soldier yourself. W A S D move, the mouse aims, the buttons fire.
-#include "gtmod.h"
-
-#include <windows.h>
+#include "direct-control.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
+#include <iterator>
+
+namespace dc
+{
+	const gtm_api* gt;
+	options        set;
+	void*          vehicle;
+	void*          soldier;
+	view_kind      view;
+	bool           prone, covered, help;
+	int            place, weapon, shell;
+	float          target[3], lay[3];
+} // namespace dc
+
+using namespace dc;
 
 namespace
 {
-	const gtm_api* gt;
-
-	struct
-	{
-		int   toggle, forward, back, left, right, brake, fire, fire_secondary, sight, shell, run, prone, seat, weapon, grenade, mount;
-		float sensitivity, distance, height, zoom, soldier_distance, soldier_height;
-	} keys;
-
-	void* vehicle; // the player has a vehicle or a soldier, never both
-	void* soldier;
-	bool  prone;
-	float yaw, pitch;
-	float fov;       // the game's own field of view, to put back
-	bool  sight;     // the view along the gun, zoomed in
-	int   shell;     // 1 + the shell type the player chose, 0: the crew's choice
-	float target[3]; // the point the player aims at
-	int   place;     // of the crew, and the weapon of it, that the player has
-	int   weapon;
-	bool  covered;      // a menu or the map is over the battle: the player needs his mouse and keys there
+	float yaw, pitch;   // where the player looks
+	float fov;          // the game's own field of view, to put back
+	bool  strong;       // the higher magnification
+	bool  aiming;       // the soldier looks along his weapon while the button is held
+	float zoomed = 1;   // the magnification of a soldier's view on its way to the new one
+	float head[3];      // his eyes without the shake of his steps: from his position, but the height is that of the world
 	char  rider[64];    // the soldier who got into the vehicle with the player, or gets out of it now
 	char  boarding[64]; // the vehicle he walks to
 	bool  getting_out;
@@ -37,8 +37,9 @@ namespace
 
 	void capture( int on )
 	{
-		for ( int vk : { keys.forward, keys.back, keys.left, keys.right, keys.brake, keys.fire, keys.fire_secondary, keys.sight, keys.shell, keys.run, keys.prone, keys.seat, keys.weapon, keys.grenade, keys.mount } )
+		for ( float key : { set.forward, set.back, set.left, set.right, set.brake, set.fire, set.fire_secondary, set.sight, set.commander, set.magnify, set.shell, set.run, set.prone, set.seat, set.weapon, set.grenade, set.mount, set.help } )
 		{
+			int vk = ( int )key;
 			gt->capture_key( vk, on );
 			gt->key_pressed( vk ); // a press from before is not for this unit
 		}
@@ -116,20 +117,6 @@ namespace
 		}
 	}
 
-	// "wp_mgunner" in words
-	const char* place_name( const char* name )
-	{
-		static const char* const names[][2] = { { "wp_gunner", "gunner" }, { "wp_mgunner", "machine gunner" }, { "wp_hgunner", "hull gunner" }, { "wp_commander", "commander" }, { "wp_loader", "loader" }, { "wp_radioman", "radio operator" }, { "wp_radist", "radio operator" }, { "wp_driver", "driver" }, { "wp_pilot", "pilot" }, { "wp_shturm", "navigator" } };
-		for ( auto& pair : names )
-		{
-			if ( !strcmp( name, pair[0] ) )
-			{
-				return pair[1];
-			}
-		}
-		return !strncmp( name, "wp_", 3 ) ? name + 3 : name;
-	}
-
 	bool take( void* unit )
 	{
 		void*             v = gt->vehicle_of( unit );
@@ -173,11 +160,20 @@ namespace
 		pitch = -0.1f;
 		// down to the unit at once: from the map too
 		float* position = vehicle ? state.position : man.position;
-		float  eye[3]   = { position[0], position[1] + keys.height, position[2] };
+		float  eye[3]   = { position[0], position[1] + set.height, position[2] };
 		gt->camera_set( eye, yaw, pitch );
-		fov   = gt->camera_fov( 0 );
-		sight = false;
-		shell = 0;
+		fov     = gt->camera_fov( 0 );
+		view    = vehicle || set.first_person == 0 ? VIEW_BEHIND : VIEW_SIGHT;
+		aiming  = false;
+		zoomed  = 1;
+		head[1] = 0;
+		strong  = false;
+		shell   = 0;
+		for ( int i = 0; i < 3; ++i )
+		{
+			// the gun stays where it points until the first frame sets a target
+			lay[i] = vehicle ? state.muzzle[i] + state.gun_forward[i] * 1000 : man.position[i];
+		}
 		int dx, dy;
 		gt->mouse_delta( &dx, &dy ); // drop what the mouse did before
 		capture( 1 );
@@ -257,9 +253,117 @@ namespace
 		}
 	}
 
-	// Runs once a frame, before the game moves its camera.
-	void frame( void*, void*, void* )
+	// The key is down, or it was for less than a frame.
+	bool held( float key )
 	{
+		bool tapped = gt->key_pressed( ( int )key );
+		return gt->key_down( ( int )key ) || tapped;
+	}
+
+	// How far the view is zoomed in now.
+	float magnification()
+	{
+		if ( soldier )
+		{
+			return zoomed;
+		}
+		float weak = view == VIEW_COMMANDER ? 1 : set.zoom;
+		return view == VIEW_BEHIND ? 1 : !strong        ? weak
+		                       : view == VIEW_COMMANDER ? set.zoom
+		                                                : std::max( set.zoom, set.zoom_strong );
+	}
+
+	// The place of a commander who can look out, or -1.
+	int commander()
+	{
+		gtm_place crew;
+		for ( int i = 0; !gt->vehicle_place( vehicle, i, &crew ); ++i )
+		{
+			if ( !strcmp( crew.name, "wp_commander" ) && crew.manned )
+			{
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	// The eye of the player in the vehicle for the sight or the hatch of the commander. False when there is none.
+	bool eye_in_vehicle( float eye[3] )
+	{
+		gtm_sight sight;
+		int       from = view == VIEW_COMMANDER ? commander() : place;
+		if ( view == VIEW_BEHIND || gt->vehicle_kind( vehicle ) >= GTM_PLANE || gt->vehicle_sight( vehicle, from, &sight ) )
+		{
+			return false;
+		}
+		memcpy( eye, view == VIEW_COMMANDER ? sight.hatch : sight.eye, 3 * sizeof *eye );
+		eye[1] += view == VIEW_COMMANDER ? 0.25f : 0; // his eyes are above the edge of the hatch
+		return true;
+	}
+
+	// A sight turns with its gun: the view stays near the point where the gun shoots and follows it as fast as it turns.
+	void hold_to_gun( const float eye[3], const gtm_vehicle_state& state, float angle, float* view_yaw, float* view_pitch )
+	{
+		float range = 0, point[3];
+		for ( int i = 0; i < 3; ++i )
+		{
+			range += ( target[i] - state.muzzle[i] ) * ( target[i] - state.muzzle[i] );
+		}
+		if ( gt->shell_path( vehicle, sqrtf( range ), point ) < 0 || state.gun_forward[1] > 0.4f )
+		{
+			return; // a howitzer looks at the target, not along its barrel
+		}
+		float to[3]     = { point[0] - eye[0], point[1] - eye[1], point[2] - eye[2] };
+		float gun_yaw   = atan2f( to[0], to[2] );
+		float gun_pitch = atan2f( to[1], hypotf( to[0], to[2] ) );
+		float limit     = angle * 0.35f;
+		*view_yaw       = gun_yaw + std::clamp( remainderf( yaw - gun_yaw, 6.2831853f ), -limit, limit );
+		*view_pitch     = gun_pitch + std::clamp( pitch - gun_pitch, -limit, limit );
+	}
+
+	// Moves the eye along the line of sight to the muzzle: the barrel is out of the picture, and the aim stays the same.
+	void clear_barrel( const gtm_vehicle_state& state, float view_yaw, float view_pitch, float eye[3] )
+	{
+		gtm_sight sight;
+		if ( gt->vehicle_sight( vehicle, place, &sight ) || !sight.optical )
+		{
+			return; // over open sights he sees his gun
+		}
+		float ahead[3] = { sinf( view_yaw ) * cosf( view_pitch ), sinf( view_pitch ), cosf( view_yaw ) * cosf( view_pitch ) }, way = 0;
+		for ( int i = 0; i < 3; ++i )
+		{
+			way += ( state.muzzle[i] - eye[i] ) * ahead[i];
+		}
+		for ( int i = 0; i < 3; ++i )
+		{
+			eye[i] += ahead[i] * std::clamp( way, 0.0f, 8.0f );
+		}
+	}
+
+	// The gun points so well at lay that the shell goes there.
+	bool laid( const gtm_vehicle_state& state )
+	{
+		float range = 0, point[3], off = 0;
+		for ( int i = 0; i < 3; ++i )
+		{
+			range += ( lay[i] - state.muzzle[i] ) * ( lay[i] - state.muzzle[i] );
+		}
+		range = sqrtf( range );
+		if ( gt->shell_path( vehicle, range, point ) < 0 || state.gun_forward[1] > 0.4f )
+		{
+			return true; // a high arc: the crew knows
+		}
+		for ( int i = 0; i < 3; ++i )
+		{
+			off += ( lay[i] - point[i] ) * ( lay[i] - point[i] );
+		}
+		return sqrtf( off ) < 0.3f + range * 0.002f;
+	}
+
+	// Runs once a frame, before the game moves its camera.
+	void frame( void*, void* message, void* )
+	{
+		const float dt = *( float* )( ( char* )message + 0x10 ); // the seconds this frame takes
 		if ( *boarding && !vehicle && !soldier )
 		{
 			// the vehicle obeys once a fit man is aboard
@@ -282,15 +386,14 @@ namespace
 			if ( now != covered )
 			{
 				capture( !now );
-				gt->key_pressed( keys.toggle );
+				gt->key_pressed( set.toggle );
 				looked_at            = nullptr;
 				covered              = now;
 				gtm_vehicle_input in = {};
 				gtm_soldier_input go = {};
 				go.prone             = prone;
 				vehicle ? gt->vehicle_input( &in ) : gt->soldier_input( &go );
-				gt->camera_fov( now ? fov : sight ? fov / keys.zoom
-				                                  : fov );
+				gt->camera_fov( now ? fov : fov / magnification() );
 				int dx, dy;
 				gt->mouse_delta( &dx, &dy );
 			}
@@ -299,7 +402,7 @@ namespace
 				return;
 			}
 		}
-		if ( gt->key_pressed( keys.toggle ) )
+		if ( gt->key_pressed( set.toggle ) )
 		{
 			vehicle || soldier ? release() : ( void )take( gt->selected() );
 		}
@@ -332,7 +435,7 @@ namespace
 			}
 		}
 
-		if ( gt->key_pressed( keys.mount ) )
+		if ( gt->key_pressed( set.mount ) )
 		{
 			mount( looked_at );
 			if ( !vehicle || gt->vehicle_state( vehicle, &state ) )
@@ -340,27 +443,37 @@ namespace
 				return;
 			}
 		}
-		if ( vehicle && gt->key_pressed( keys.seat ) && next_weapon( false ) )
+		if ( vehicle && gt->key_pressed( set.seat ) && next_weapon( false ) )
 		{
 			shell = 0;
 		}
-		if ( vehicle && gt->key_pressed( keys.weapon ) && next_weapon( true ) )
+		if ( vehicle && gt->key_pressed( set.weapon ) && next_weapon( true ) )
 		{
 			shell = 0;
 		}
-		if ( gt->key_pressed( keys.grenade ) )
+		if ( gt->key_pressed( set.grenade ) )
 		{
 			vehicle ? launch() : ( void )gt->soldier_throw( target );
 		}
-		if ( gt->key_pressed( keys.sight ) )
+		if ( gt->key_pressed( set.sight ) )
 		{
-			sight = !sight;
+			view = view == VIEW_SIGHT ? VIEW_BEHIND : VIEW_SIGHT;
 		}
-		if ( gt->key_pressed( keys.prone ) )
+		if ( vehicle && gt->key_pressed( set.commander ) )
+		{
+			view = view == VIEW_COMMANDER || commander() < 0 ? VIEW_BEHIND : VIEW_COMMANDER;
+		}
+		if ( view == VIEW_COMMANDER && commander() < 0 )
+		{
+			view = VIEW_BEHIND; // he is hit
+		}
+		strong ^= gt->key_pressed( set.magnify ) != 0;
+		help ^= gt->key_pressed( set.help ) != 0;
+		if ( gt->key_pressed( set.prone ) )
 		{
 			prone = !prone;
 		}
-		if ( vehicle && gt->key_pressed( keys.shell ) )
+		if ( vehicle && gt->key_pressed( set.shell ) )
 		{
 			// the next type that fits the main gun and has rounds
 			gtm_shell type;
@@ -380,33 +493,64 @@ namespace
 			}
 		}
 
-		float angle = sight ? fov / keys.zoom : fov;
+		if ( soldier )
+		{
+			float want = !aiming ? 1 : strong ? std::max( set.zoom, set.zoom_soldier )
+			                                  : set.zoom_soldier;
+			aiming     = gt->key_down( ( int )set.fire_secondary );
+			zoomed += ( want - zoomed ) * ( 1 - expf( -dt / 0.05f ) );
+		}
+		float angle = fov / magnification();
 		gt->camera_fov( angle );
 		int dx, dy;
 		gt->mouse_delta( &dx, &dy );
-		yaw += ( float )dx * keys.sensitivity * angle / fov;
-		pitch -= ( float )dy * keys.sensitivity * angle / fov;
+		yaw += ( float )dx * set.sensitivity * angle / fov;
+		pitch -= ( float )dy * set.sensitivity * angle / fov;
 		// up to where guns against aircraft and mortars point
 		pitch = std::clamp( pitch, -1.2f, 1.3f );
 
 		// the camera looks along the aim line: from behind a point above the turret or the soldier's head,
 		// or from that point in the sight view
-		float* position = vehicle ? state.position : man.position;
-		bool   flies    = vehicle && gt->vehicle_kind( vehicle ) >= GTM_PLANE;
-		float  height   = vehicle ? keys.height : man.prone ? 0.5f
-		                                                    : keys.soldier_height;
-		float  look[3]  = { sinf( yaw ) * cosf( pitch ), sinf( pitch ), cosf( yaw ) * cosf( pitch ) };
-		float  pivot[3] = { position[0], position[1] + height, position[2] };
-		float  back     = sight ? 0 : vehicle ? keys.distance * ( flies ? 2.5f : 1.0f )
-		                                      : keys.soldier_distance;
-		// the ground behind a camera that looks up: stay in front of it
-		float behind[3] = { -look[0], -look[1], -look[2] }, wall[3];
-		if ( back > 0 && gt->ground_hit( pivot, behind, wall ) )
+		float  view_yaw = yaw, view_pitch = pitch, inside[3];
+		bool   in_vehicle = vehicle && eye_in_vehicle( inside );
+		float* position   = vehicle ? state.position : man.position;
+		bool   flies      = vehicle && gt->vehicle_kind( vehicle ) >= GTM_PLANE;
+		float  height     = vehicle ? set.height : man.prone ? 0.5f
+		                                                     : set.soldier_height;
+		float  look[3]    = { sinf( yaw ) * cosf( pitch ), sinf( pitch ), cosf( yaw ) * cosf( pitch ) };
+		float  pivot[3]   = { position[0], position[1] + height, position[2] };
+		if ( in_vehicle )
 		{
+			memcpy( pivot, inside, sizeof pivot );
+		}
+		if ( soldier && !gt->soldier_eye( soldier, inside ) )
+		{
+			// a bit in front of his face, or the camera shows the inside of his head
+			float ease = head[1] == 0 ? 1 : 1 - expf( -dt / 0.1f ), front[3] = { sinf( yaw ) * 0.16f, 0.06f, cosf( yaw ) * 0.16f };
+			for ( int i = 0; i < 3; ++i )
+			{
+				float from = i == 1 ? 0 : position[i];
+				head[i] += ( inside[i] - from - head[i] ) * ease;
+				pivot[i] = view == VIEW_SIGHT || aiming ? from + head[i] + front[i] : pivot[i];
+			}
+		}
+		float back = view != VIEW_BEHIND || aiming ? 0 : vehicle ? set.distance * ( flies ? 2.5f : 1.0f )
+		                                                         : set.soldier_distance;
+		// stay in front of the ground, a wall or a unit behind the camera
+		float behind[3] = { -look[0], -look[1], -look[2] }, wall[3];
+		if ( back > 0 )
+		{
+			gt->ray_hit( pivot, behind, vehicle ? vehicle : soldier, wall );
 			back = std::min( back, std::max( hypotf( hypotf( wall[0] - pivot[0], wall[1] - pivot[1] ), wall[2] - pivot[2] ) - 0.5f, 0.5f ) );
 		}
 		float eye[3] = { pivot[0] - look[0] * back, pivot[1] - look[1] * back, pivot[2] - look[2] * back };
-		gt->camera_set( eye, yaw, pitch );
+		looked_at    = gt->ray_hit( pivot, look, vehicle ? vehicle : soldier, target );
+		if ( in_vehicle && view == VIEW_SIGHT )
+		{
+			hold_to_gun( eye, state, angle, &view_yaw, &view_pitch );
+			clear_barrel( state, view_yaw, view_pitch, eye );
+		}
+		gt->camera_set( eye, view_yaw, view_pitch );
 
 		// the game's own cursor stays in the middle of the screen and marks the aim point
 		if ( HWND window = GetActiveWindow() )
@@ -418,19 +562,18 @@ namespace
 			SetCursorPos( middle.x, middle.y );
 		}
 
-		looked_at   = gt->ray_hit( pivot, look, vehicle ? vehicle : soldier, target );
-		float ahead = ( float )( gt->key_down( keys.forward ) - gt->key_down( keys.back ) );
-		float side  = ( float )( gt->key_down( keys.right ) - gt->key_down( keys.left ) );
+		float ahead = ( float )( gt->key_down( set.forward ) - gt->key_down( set.back ) );
+		float side  = ( float )( gt->key_down( set.right ) - gt->key_down( set.left ) );
 		if ( soldier )
 		{
 			// he goes where the camera looks
 			gtm_soldier_input in = {};
 			in.move[0]           = sinf( yaw ) * ahead + cosf( yaw ) * side;
 			in.move[2]           = cosf( yaw ) * ahead - sinf( yaw ) * side;
-			in.run               = gt->key_down( keys.run );
+			in.run               = gt->key_down( set.run );
 			in.prone             = prone;
 			in.aim               = 1;
-			in.fire              = gt->key_down( keys.fire );
+			in.fire              = held( set.fire );
 			memcpy( in.target, target, sizeof target );
 			gt->soldier_input( &in );
 			return;
@@ -438,119 +581,39 @@ namespace
 		gtm_vehicle_input in = {};
 		in.throttle          = ahead;
 		in.steer             = side;
-		in.brake             = ( float )gt->key_down( keys.brake );
+		in.brake             = ( float )gt->key_down( set.brake );
 		if ( flies )
 		{
-			in.brake -= ( float )gt->key_down( keys.run ); // a helicopter climbs and goes down
+			in.brake -= ( float )gt->key_down( set.run ); // a helicopter climbs and goes down
 		}
 		in.aim            = 1;
-		in.fire           = gt->key_down( keys.fire );
-		in.fire_secondary = gt->key_down( keys.fire_secondary );
+		in.fire           = held( set.fire );
+		in.fire_secondary = held( set.fire_secondary );
 		in.shell          = shell;
-		memcpy( in.target, target, sizeof target );
+		if ( view != VIEW_COMMANDER || in.fire || in.fire_secondary )
+		{
+			memcpy( lay, target, sizeof lay );
+		}
+		if ( view == VIEW_COMMANDER )
+		{
+			// he calls the target: the gunner turns the gun there first, then fires
+			in.fire           = in.fire && laid( state );
+			in.fire_secondary = in.fire_secondary && laid( state );
+		}
+		memcpy( in.target, lay, sizeof lay );
+		if ( view == VIEW_SIGHT && set.ranging != 0 && !flies )
+		{
+			// the player holds over by the marks: the bore points where he looks
+			in.aim = 2;
+			for ( int i = 0; i < 3; ++i )
+			{
+				in.target[i] = pivot[i] + look[i] * 3000;
+			}
+		}
 		gt->vehicle_input( &in );
 	}
 
-	void ticks( float x, float y, uint32_t colour )
-	{
-		for ( int i = 0; i < 4; ++i )
-		{
-			float dx = i == 0 ? -1.0f : i == 1 ? 1.0f
-			                                   : 0.0f,
-				  dy = i == 2 ? -1.0f : i == 3 ? 1.0f
-				                               : 0.0f;
-			gt->draw_line( x + dx * 6, y + dy * 6, x + dx * 18, y + dy * 18, 1.5f, colour );
-		}
-	}
-
-	// Runs while the engine draws the frame, after the game's own interface.
-	void hud( void*, void*, void* )
-	{
-		gtm_vehicle_state s;
-		gtm_soldier_state man;
-		int               w, h;
-		gt->draw_size( &w, &h );
-		if ( covered )
-		{
-			return;
-		}
-		const uint32_t colour = 0xffffe0a0;
-		char           text[256];
-		// the aim mark: four ticks around the middle of the screen
-		float x = ( float )w / 2, y = ( float )h / 2;
-		if ( soldier && w && !gt->soldier_state( soldier, &man ) )
-		{
-			ticks( x, y, colour );
-			gtm_weapon grenades;
-			char       more[48] = "";
-			if ( !gt->soldier_weapon( soldier, 1, &grenades ) && grenades.rounds > 0 )
-			{
-				snprintf( more, sizeof more, "   %s: %d", grenades.name, grenades.rounds );
-			}
-			snprintf( text, sizeof text, "%s: %d   %s%s%s%s", man.weapon, man.rounds, man.loaded ? "loaded" : "loading", more, prone ? "   prone" : "", man.able ? "" : "   does not obey" );
-			gt->draw_text( 24, h * 4 / 5, colour, text );
-		}
-		if ( !vehicle || !w || gt->vehicle_state( vehicle, &s ) )
-		{
-			return;
-		}
-		ticks( x, y, colour );
-		// the gun mark: a square where a shell goes now, at the range of the aim point
-		float range = 0, point[3];
-		for ( int i = 0; i < 3; ++i )
-		{
-			range += ( target[i] - s.muzzle[i] ) * ( target[i] - s.muzzle[i] );
-		}
-		range = sqrtf( range );
-		for ( int i = 0; i < 3; ++i )
-		{
-			point[i] = s.muzzle[i] + s.gun_forward[i] * range;
-		}
-		point[1] -= std::max( s.drop, 0.0f );
-		if ( s.shell >= 0 && gt->screen_point( point, &x, &y ) )
-		{
-			const float r = 9;
-			gt->draw_line( x - r, y - r, x + r, y - r, 1.5f, colour );
-			gt->draw_line( x + r, y - r, x + r, y + r, 1.5f, colour );
-			gt->draw_line( x + r, y + r, x - r, y + r, 1.5f, colour );
-			gt->draw_line( x - r, y + r, x - r, y - r, 1.5f, colour );
-		}
-		char      gun[96] = "", load[24] = "loading";
-		gtm_shell type, next;
-		if ( s.reload >= 1 )
-		{
-			snprintf( load, sizeof load, "loading %.0f s", s.reload );
-		}
-		if ( !gt->vehicle_shell( vehicle, s.shell, &type ) )
-		{
-			// snprintf counts what it cut off too
-			int  length = std::min( snprintf( gun, sizeof gun, "   %s: %d   %s", type.name, type.rounds, s.loaded ? "loaded" : load ), ( int )sizeof gun - 1 );
-			bool other  = shell && shell - 1 != s.shell && !gt->vehicle_shell( vehicle, shell - 1, &next );
-			snprintf( gun + length, sizeof gun - ( size_t )length, other ? "   next %s" : "", next.name );
-		}
-		gtm_place  crew     = {};
-		gtm_weapon now      = {};
-		char       post[80] = "";
-		if ( !gt->vehicle_place( vehicle, place, &crew ) && !gt->vehicle_weapon( vehicle, place, weapon, &now ) )
-		{
-			const char* ready = crew.manned ? ( s.gunner ? "" : " not ready" ) : " missing";
-			snprintf( post, sizeof post, "%s%s   %s   ", place_name( crew.name ), ready, now.name );
-		}
-		int  kind       = gt->vehicle_kind( vehicle );
-		char motion[48] = "";
-		if ( kind < GTM_GUN )
-		{
-			snprintf( motion, sizeof motion, "%.0f km/h   gear %d   %s", fabsf( s.speed ) * 3.6f, s.gear, s.driver ? "" : "no driver   " );
-		}
-		else if ( kind > GTM_GUN )
-		{
-			snprintf( motion, sizeof motion, "%.0f km/h   ", fabsf( s.speed ) * 3.6f );
-		}
-		snprintf( text, sizeof text, "%s%s%.0f m%s%s", motion, post, range, s.drop < 0 ? " out of range" : "", gun );
-		gt->draw_text( 24, h * 4 / 5, colour, text );
-	}
-
-	// direct-control take [UNIT] | release | look YAW PITCH | state [UNIT]
+	// direct-control take [UNIT] | release | look YAW PITCH | view [N] | state [UNIT]
 	void command( const char* args, char* reply, size_t size, void* )
 	{
 		char verb[16] = "", name[64] = "";
@@ -572,6 +635,20 @@ namespace
 			// for scripts: the mouse gives no exact angle
 			sscanf( args, "%*s %f %f", &yaw, &pitch );
 			snprintf( reply, size, "ok" );
+		}
+		else if ( !strcmp( verb, "aim" ) )
+		{
+			// how far the shell misses the point the player looks at, for tests
+			float             hit[3] = {}, spread = 0;
+			void*             unit = nullptr;
+			gtm_vehicle_state s;
+			if ( gt->vehicle_state( vehicle, &s ) )
+			{
+				snprintf( reply, size, "error: no vehicle" );
+				return;
+			}
+			int struck = gt->shell_hit( vehicle, hit, &unit, &spread );
+			snprintf( reply, size, "view %d target %.2f %.2f %.2f lay %.2f %.2f %.2f hit %d %.2f %.2f %.2f unit %s spread %.2f miss %.2f laid %d", view, target[0], target[1], target[2], lay[0], lay[1], lay[2], struck, hit[0], hit[1], hit[2], unit ? gt->unit_name( unit ) : "-", spread, hypotf( hypotf( hit[0] - lay[0], hit[1] - lay[1] ), hit[2] - lay[2] ), laid( s ) );
 		}
 		else
 		{
@@ -596,64 +673,95 @@ namespace
 		}
 	}
 
-	int key( const char* path, const char* name, int fallback )
+	const char* const ranging[] = { "by the gunner", "by the range marks", nullptr };
+
+#define KEY( name, label ) { GTM_KEY, "keys", #name, label, &set.name, 0, 0, 0, nullptr }
+#define NUMBER( section, name, label, low, high, step ) { GTM_NUMBER, section, #name, label, &set.name, low, high, step, nullptr }
+	gtm_option page[] = {
+		{ GTM_HEADING, nullptr, nullptr, "Vehicle and soldier", nullptr, 0, 0, 0, nullptr },
+		KEY( toggle, "Take or release the selected unit" ),
+		KEY( forward, "Forward" ),
+		KEY( back, "Back" ),
+		KEY( left, "Left" ),
+		KEY( right, "Right" ),
+		KEY( brake, "Brake; a helicopter climbs" ),
+		KEY( run, "Run; a helicopter goes down" ),
+		KEY( prone, "Lie down or stand up" ),
+		KEY( mount, "Get in or out" ),
+		{ GTM_HEADING, nullptr, nullptr, "Weapons", nullptr, 0, 0, 0, nullptr },
+		KEY( fire, "Fire" ),
+		KEY( fire_secondary, "Fire the other weapon on the mount; a soldier aims" ),
+		KEY( shell, "Next type of shell" ),
+		KEY( grenade, "Smoke launcher, bomb or grenade" ),
+		KEY( seat, "Next place of the crew" ),
+		KEY( weapon, "Next weapon of the place" ),
+		{ GTM_CHOICE, "sight", "ranging", "The range in the sight view is set", &set.ranging, 0, 0, 0, ranging },
+		{ GTM_HEADING, nullptr, nullptr, "Views", nullptr, 0, 0, 0, nullptr },
+		KEY( sight, "Sight view; first person of a soldier" ),
+		KEY( commander, "Commander's view" ),
+		KEY( magnify, "Stronger magnification" ),
+		KEY( help, "Show the controls" ),
+		NUMBER( "camera", zoom, "Magnification", 1, 12, 0.5f ),
+		NUMBER( "camera", zoom_strong, "Stronger magnification", 1, 24, 0.5f ),
+		NUMBER( "camera", zoom_soldier, "Magnification when a soldier aims", 1, 6, 0.5f ),
+		{ GTM_TOGGLE, "camera", "first_person", "Soldiers start in first person", &set.first_person, 0, 0, 0, nullptr },
+		NUMBER( "camera", sensitivity, "Mouse sensitivity", 0.0002f, 0.02f, 0.0002f ),
+		NUMBER( "camera", distance, "Metres behind a vehicle", 3, 40, 0.5f ),
+		NUMBER( "camera", height, "Metres above a vehicle", 1, 15, 0.2f ),
+		NUMBER( "camera", soldier_distance, "Metres behind a soldier", 1, 15, 0.5f ),
+		NUMBER( "camera", soldier_height, "Eye height of a soldier", 0.5f, 4, 0.1f ),
+		{ GTM_HEADING, nullptr, nullptr, "Display", nullptr, 0, 0, 0, nullptr },
+		{ GTM_TOGGLE, "display", "panel", "Status panel", &set.panel, 0, 0, 0, nullptr },
+		NUMBER( "display", panel_size, "Size of the panel", 0.6f, 2, 0.1f ),
+		{ GTM_TOGGLE, "display", "impact", "Mark where the shell will hit", &set.impact, 0, 0, 0, nullptr },
+	};
+#undef KEY
+#undef NUMBER
+
+	void render( void*, void*, void* )
 	{
-		return ( int )GetPrivateProfileIntA( "keys", name, fallback, path );
+		if ( ( vehicle || soldier ) && !covered && gt->vehicle_taken() == vehicle && gt->soldier_taken() == soldier )
+		{
+			draw();
+		}
 	}
 
-	float number( const char* path, const char* name, const char* fallback )
+	// The player changed a key: the old one goes back to the game.
+	void changed( int, void* )
 	{
-		char text[32];
-		GetPrivateProfileStringA( "camera", name, fallback, text, sizeof text, path );
-		return strtof( text, nullptr );
+		for ( int vk = 1; vk < 256; ++vk )
+		{
+			gt->capture_key( vk, 0 );
+		}
+		capture( ( vehicle || soldier ) && !covered );
 	}
 } // namespace
 
-BOOL WINAPI DllMain( HINSTANCE instance, DWORD reason, void* )
+// "wp_mgunner" in words
+const char* dc::place_name( const char* name )
 {
-	if ( reason == DLL_PROCESS_ATTACH )
+	static const char* const names[][2] = { { "wp_gunner", "gunner" }, { "wp_mgunner", "machine gunner" }, { "wp_hgunner", "hull gunner" }, { "wp_commander", "commander" }, { "wp_loader", "loader" }, { "wp_radioman", "radio operator" }, { "wp_radist", "radio operator" }, { "wp_driver", "driver" }, { "wp_pilot", "pilot" }, { "wp_shturm", "navigator" } };
+	for ( auto& pair : names )
 	{
-		// the settings file sits beside the DLL: direct-control.ini
-		char path[MAX_PATH];
-		GetModuleFileNameA( instance, path, sizeof path );
-		strcpy( strrchr( path, '.' ), ".ini" );
-		keys = {
-			key( path, "toggle", VK_OEM_5 ), // the backslash key
-			key( path, "forward", 'W' ),
-			key( path, "back", 'S' ),
-			key( path, "left", 'A' ),
-			key( path, "right", 'D' ),
-			key( path, "brake", VK_SPACE ),
-			key( path, "fire", VK_LBUTTON ),
-			key( path, "fire_secondary", VK_RBUTTON ),
-			key( path, "sight", 'V' ),
-			key( path, "shell", 'R' ),
-			key( path, "run", VK_SHIFT ),
-			key( path, "prone", 'C' ),
-			key( path, "seat", 'Q' ),
-			key( path, "weapon", 'E' ),
-			key( path, "grenade", 'G' ),
-			key( path, "mount", 'F' ),
-			number( path, "sensitivity", "0.0025" ),
-			number( path, "distance", "11" ),
-			number( path, "height", "3.6" ),
-			std::max( number( path, "zoom", "4" ), 1.0f ),
-			number( path, "soldier_distance", "4" ),
-			number( path, "soldier_height", "1.7" ),
-		};
+		if ( !strcmp( name, pair[0] ) )
+		{
+			return pair[1];
+		}
 	}
-	return TRUE;
+	return !strncmp( name, "wp_", 3 ) ? name + 3 : name;
 }
 
 int gtm_mod_init( const gtm_api* api )
 {
-	if ( api->version < 2 )
+	if ( api->version < 3 )
 	{
+		api->log( "direct-control: this version needs the modkit 1.2.0 or later" );
 		return 1;
 	}
 	gt = api;
 	gt->on_message( "i_gamecam", "gamecam", "tick", GTM_BEFORE, frame, nullptr );
-	gt->on_message( "i_cursor", "cursor", "render", GTM_AFTER, hud, nullptr );
-	gt->add_command( "direct-control", "take [UNIT] | release | look YAW PITCH | state [UNIT]: take over a vehicle, a gun or a soldier of the player's side", command, nullptr );
+	gt->on_message( "i_cursor", "cursor", "render", GTM_AFTER, render, nullptr );
+	gt->menu( "Direct Control", page, ( int )std::size( page ), changed, nullptr );
+	gt->add_command( "direct-control", "take [UNIT] | release | look YAW PITCH | aim | state [UNIT]: take over a vehicle, a gun or a soldier of the player's side", command, nullptr );
 	return 0;
 }

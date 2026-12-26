@@ -82,7 +82,22 @@ fov=$("$gt" cmd read f32 @i_gamecam:gamecam+3d8 1)
 "$gt" cmd key 0x56 >/dev/null # V
 pause 1
 check "V zooms the sight view in" "$("$gt" cmd read f32 @i_gamecam:gamecam+3d8 1) < $fov / 2"
+"$gt" cmd key 0x20 down >/dev/null # Space: two readings of a tank that rolls do not compare
+pause 4
+"$gt" cmd key 0x20 up >/dev/null
+eye() { "$gt" cmd read f32 @i_gamecam:gamecam+2e0 3; }
+# shellcheck disable=SC2046
+set -- $(eye) $("$gt" cmd sight "$unit" | grep -m1 wp_gunner | grep -o 'eye [-0-9.]* [-0-9.]* [-0-9.]*' | cut -d' ' -f2-) $(field heading) $(field turret)
+check "the camera is on the gunner's line of sight" "(($1 - $4) * cos($7 + $8) - ($3 - $6) * sin($7 + $8)) ^ 2 < 0.02"
 "$gt" cmd key 0x56 >/dev/null
+
+"$gt" cmd key 0x42 >/dev/null # B
+pause 1
+t0=$(field turret)
+"$gt" cmd direct-control look 0 -0.03 >/dev/null
+pause 3
+check "the gun stays when the commander looks around" "sin($(field turret) - $t0) ^ 2 < 0.001"
+"$gt" cmd key 0x42 >/dev/null
 
 tries=0
 until [ "$(field loaded)" = "1 " ] || [ $tries = 30 ]; do
@@ -205,6 +220,31 @@ pause 5
 # shellcheck disable=SC2046
 set -- $(field pos 3)
 check "W walks where the camera looks" "sqrt(($1 - $x0)^2 + ($3 - $z0)^2) > 2 && sin(atan2($1 - $x0, $3 - $z0) - 0.5) ^ 2 < 0.02"
+
+"$gt" cmd key 0x10 down >/dev/null # Shift
+"$gt" cmd key 0x57 down >/dev/null
+pause 3
+# shellcheck disable=SC2046
+set -- $(field pos 3) "$(date +%s.%N)"
+x0=$1 z0=$3 t0=$4
+pause 2
+# shellcheck disable=SC2046
+set -- $(field pos 3) "$(date +%s.%N)"
+"$gt" cmd key 0x57 up >/dev/null
+"$gt" cmd key 0x10 up >/dev/null
+# the game's slower run is 3 m/s
+check "Shift makes him sprint" "sqrt(($1 - $x0)^2 + ($3 - $z0)^2) / ($4 - $t0) > 3.6"
+
+"$gt" cmd key 0x56 >/dev/null # V
+pause 1
+# shellcheck disable=SC2046
+set -- $(field pos 3) $("$gt" cmd read f32 @i_gamecam:gamecam+2e0 3)
+check "V is first person: the camera is at his head" "sqrt(($1 - $4)^2 + ($3 - $6)^2) < 1"
+"$gt" cmd key 2 down >/dev/null # the right mouse button
+pause 1
+check "the right button aims" "$("$gt" cmd read f32 @i_gamecam:gamecam+3d8 1) < $fov * 0.6"
+"$gt" cmd key 2 up >/dev/null
+"$gt" cmd key 0x56 >/dev/null
 
 "$gt" cmd key 0x43 >/dev/null # C
 pause 5

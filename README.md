@@ -6,22 +6,21 @@
 
 Mod for Graviteam Tactics: Tunisia 1943 and Mius-Front that lets you take over any vehicle, gun or soldier.
 
-![Four views of Direct Control: a Sherman fires, a tank drives in Mius-Front, the sight view shows a line of tanks, and a soldier lies in the grass](docs/images/showcase.png)
+![Four views of Direct Control: a KV-1 fires, its sight, the status panel with a broken engine and the controls, and a soldier in first person](docs/images/showcase.png)
 
 ## Features
 
-- Select a unit and press `\`. You drive it with W A S D and aim with the mouse. The camera follows it.
-- It works with tanks, cars, half-tracks, towed guns, mortars, tripod guns and aircraft.
-- Take any place of the crew that has a weapon: the gunner, the hull gunner, the commander's machine gun.
-- The crew does the rest: the driver shifts gears, the loader loads, the gunner allows for the drop of the shell.
-- A soldier walks, runs, lies down, fires, throws grenades, and gets into vehicles and out of them.
-- The battle goes on around you. Press `\` again, and the game's AI has the unit back.
-- The keys and the camera are settings in `direct-control.ini`.
+- Select a tank, car, gun, aircraft or soldier and press `\`. Drive with W A S D and aim with the mouse.
+- Look through the real sight of the gun or out of the hatch. A circle shows where the shell will hit.
+- The status panel shows the kinds of ammunition, the damage, the crew, the loading time and the fuel.
+- Take any place of the crew that has a weapon. The others work on.
+- Play a soldier from behind or in first person: sprint, lie down, throw grenades, ride.
+- All keys can be changed in the game. Press `\` again, and the game's AI has the unit back.
 
 ## Requirements
 
-- Graviteam Tactics: Tunisia 1943 or Mius-Front from Steam. Tested on Linux with Proton; not tested on Windows yet.
-- [Graviteam Tactics Modkit](https://github.com/MattFor/graviteam-tactics-modkit) 1.1.0 or later, which loads the mod.
+- Graviteam Tactics: Tunisia 1943 or Mius-Front from Steam. Tested on Linux with Proton, not on Windows yet.
+- [Graviteam Tactics Modkit](https://github.com/MattFor/graviteam-tactics-modkit) 1.2.0 or later, which loads the mod.
 
 ## Install
 
@@ -34,7 +33,7 @@ unzip graviteam-tactics-modkit.zip
 unzip graviteam-tactics-direct-control.zip
 ```
 
-On Windows, extract both zips into the game folder and start the game as usual.
+On Windows, extract both zips into the game folder.
 
 On Linux, set the Steam launch options to `WINEDLLOVERRIDES="dinput8,dbghelp=n,b" %command%` for the first start.
 The modkit then saves this setting, and you can clear the launch options.
@@ -47,17 +46,19 @@ In a battle, select a unit and press `\`:
 |--------------------|---------------------------------------------------|
 | `\`                | Take the selected unit, or release it             |
 | `W` `A` `S` `D`    | Drive and turn; a soldier goes where you look     |
-| `Space`            | Brake                                             |
-| `Shift`, `C`       | A soldier runs; he lies down or stands up         |
+| `Shift`, `C`       | A soldier sprints; he lies down or stands up      |
 | Mouse              | Aim                                               |
 | Left mouse button  | Fire the weapon in use                            |
-| Right mouse button | Fire the other weapon on the same mount           |
+| Right mouse button | Fire the other weapon on the mount; aim a rifle   |
+| `V`                | Sight view; first person of a soldier             |
+| `B`, `Z`           | Commander's view; stronger magnification          |
+| `R`                | The next type of shell                            |
 | `Q`, `E`           | The next place of the crew; the next weapon of it |
 | `G`                | Smoke launcher or bombs; a soldier's grenade      |
 | `F`                | A soldier gets into a vehicle or to a gun, or out |
-| `V`, `R`           | Sight view, zoomed in; the next type of shell     |
+| `F1`, `Insert`     | Show the controls; change them                    |
 
-[The guide](docs/guide.md) has the aim marks, the settings, the limits and the console command.
+[The guide](docs/guide.md) has all keys, the views, the aim marks, the options and the limits.
 
 ## Building
 

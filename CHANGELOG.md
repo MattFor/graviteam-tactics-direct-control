@@ -1,5 +1,31 @@
 # Changelog
 
+## [Unreleased]
+
+This version needs the modkit 1.2.0 or later. Update both.
+
+### Added
+
+- Status panel in the bottom left corner: the ammunition with its kinds (AP, APCBC, HE, Smoke), the loading time, the damage of each part, the crew, the speed and the fuel.
+- Commander's view with `B`: look around from his hatch while the gun stays where it is, and give the gunner a target.
+- First person for soldiers with `V`. The right mouse button aims.
+- A circle shows where the shell will hit, and how far shells spread there.
+- Range marks in the sight view, for a player who wants to set the range himself.
+- `Z` for a stronger magnification.
+- `F1` shows the controls. All keys and values can be changed in the options menu of the mods (`Insert`).
+
+### Changed
+
+- The sight view looks along the real sight of the weapon and turns with the gun. The barrel does not cover it.
+- `direct-control.ini` is no longer in the package. The options menu writes it, and a file from an older version stays valid.
+
+### Fixed
+
+- The sight view showed a point up to 3 m beside the gun, so shells did not land where it pointed.
+- `Shift` always makes a soldier sprint. He often only jogged.
+- A short click fires. A click shorter than a frame was lost.
+- The aim point no longer catches a unit that is beside the line of sight.
+
 ## [1.1.0] - 07:19 CET 22-12-2026
 
 This version needs the modkit 1.1.0 or later. Update both.
