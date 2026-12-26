@@ -1,39 +1,39 @@
 # Direct Control
 
-Direct Control gives you one vehicle, gun, aircraft or soldier of your side. You drive the vehicle and aim one of its
-weapons, and its crew does the rest: the driver shifts gears, the loader loads, and the other gunners fight on. A
-soldier goes where you send him and fires where you aim.
+Direct Control gives the player one friendly vehicle, gun, aircraft or soldier. The player drives the vehicle and aims
+one of its weapons, and its crew does the rest: the driver shifts gears, the loader loads, and the other gunners fight
+on. A soldier goes in the chosen direction and fires at the aim point.
 
 ## Controls
 
-1. Select a unit in a battle. A soldier in a vehicle gives you the vehicle, at his place when he has a weapon there.
+1. Select a unit in a battle. A soldier in a vehicle selects the vehicle, at his place when he has a weapon there.
 2. Press `\` (backslash). The camera goes behind it.
 3. Press `\` again to give it back. The game's AI has it again within a second, and a crew continues with its orders.
 
-| Key                | Vehicle or gun                                                   | Soldier                            |
-|--------------------|------------------------------------------------------------------|------------------------------------|
-| `W` `S`            | Forward, reverse                                                 | Go where the camera looks, or back |
-| `A` `D`            | Turn. A tracked vehicle also turns on the spot                   | Go left, right                     |
-| `Space`            | Brake                                                            |                                    |
-| `Shift`            |                                                                  | Sprint while it is held            |
-| `C`                |                                                                  | Lie down, stand up                 |
-| Mouse              | Turn the camera. The weapon in use follows it                    | Turn the camera. He turns with it  |
-| Left mouse button  | Fire the weapon in use                                           | Stop and fire his weapon           |
-| Right mouse button | Fire the other weapon on the same mount                          | Aim: zoomed in, from his eyes      |
-| `V`                | Sight view, through the sight of the weapon in use               | First person                       |
-| `B`                | Commander's view, out of his hatch                               |                                    |
-| `Z`                | Stronger magnification                                           | The same, while he aims            |
-| `R`                | The next type of shell                                           |                                    |
-| `Q`                | The next place of the crew that has a weapon                     |                                    |
-| `E`                | The next weapon on the same mount                                |                                    |
-| `G`                | Fire a smoke or grenade launcher, or drop a bomb                 | Throw a grenade at the aim point   |
-| `F`                | Get out: the soldier who got in, the man you have, or the driver | Get into a vehicle or to a gun     |
-| `F1`               | Show the controls                                                | The same                           |
+| Key                | Vehicle or gun                                                 | Soldier                            |
+|--------------------|----------------------------------------------------------------|------------------------------------|
+| `W` `S`            | Forward, reverse                                               | Go where the camera looks, or back |
+| `A` `D`            | Turn. A tracked vehicle also turns on the spot                 | Go left, right                     |
+| `Space`            | Brake                                                          |                                    |
+| `Shift`            |                                                                | Sprint while it is held            |
+| `C`                |                                                                | Lie down, stand up                 |
+| Mouse              | Turn the camera. The weapon in use follows it                  | Turn the camera. He turns with it  |
+| Left mouse button  | Fire the weapon in use                                         | Stop and fire his weapon           |
+| Right mouse button | Fire the other weapon on the same mount                        | Aim: zoomed in, from his eyes      |
+| `V`                | Sight view, through the sight of the weapon in use             | First person                       |
+| `B`                | Commander's view, out of his hatch                             |                                    |
+| `Z`                | Stronger magnification                                         | The same, while he aims            |
+| `R`                | The next type of shell                                         |                                    |
+| `Q`                | The next place of the crew that has a weapon                   |                                    |
+| `E`                | The next weapon on the same mount                              |                                    |
+| `G`                | Fire a smoke or grenade launcher, or drop a bomb               | Throw a grenade at the aim point   |
+| `F`                | Get out: the soldier who got in, the man in use, or the driver | Get into a vehicle or to a gun     |
+| `F1`               | Show the controls                                              | The same                           |
 
-While you have a unit, the game does not get the keys and buttons in the table. All other keys work as usual:
-pause, time speed, orders for other units. When you open the menu or the map, the game has all keys and the mouse
-again until you close it. Your unit waits. You can also take a unit from the map: the camera goes down to it.
-Time goes back to normal speed when you take a unit.
+During direct control the game does not get the keys and buttons in the table. All other keys work as usual: pause, time
+speed, orders for other units. While the menu or the map is open, the game has all keys and the mouse again, and the
+unit waits. The control can also start on the map: the camera goes down to the unit. Time goes back to normal speed
+when the control starts.
 
 ## Kinds of units
 
@@ -42,26 +42,28 @@ Time goes back to normal speed when you take a unit.
   The man goes into the open hatch or back inside, as his weapon needs it. That takes a few seconds.
 - **Cars and half-tracks** need speed to turn.
 - **Towed guns**: the crew pushes with `W` and `S` and turns the gun with `A` and `D`. It also turns the gun by itself
-  when you aim past the traverse. The men first go to the trails, so give them a few seconds. They must be enough men.
+  when the aim point is past the traverse. The men first go to the trails, which takes a few seconds. They must be enough
+  men.
 - **Mortars and guns on a tripod**: the crew picks the weapon up and carries it 15 m at a time in the direction of
-  the key. It turns the weapon towards your aim point. After a carry it needs about 20 seconds to set the weapon up.
-- A gun or a mortar that you take stays behind when its squad marches on.
+  the key. It turns the weapon towards the aim point. After a carry it needs about 20 seconds to set the weapon up.
+- A gun or a mortar under control stays behind when its squad marches on.
 - **Pillboxes** stay in place. Their machine gun turns as far as the opening lets it.
-- **Rocket launchers** fire one tube after the other while you hold the button.
+- **Rocket launchers** fire one tube after the other while the button is held.
 - **Aircraft** fly towards the aim point. `W` and `S` change the speed, the left button fires the guns ahead, and `G`
   drops a bomb. Past the edge of the map a plane turns back by itself. A helicopter goes with `W` `A` `S` `D`, climbs
   with `Space` and goes down with `Shift`.
-- **Soldiers** have one firearm and, most of them, grenades. With `F` a soldier goes to the vehicle or gun you look at,
-  or the nearest one of your side within 15 m, and takes a free place. You then have that vehicle.
+- **Soldiers** have one firearm and, most of them, grenades. With `F` a soldier goes to the vehicle or gun in the
+  middle of the view, or to the nearest friendly one within 15 m, and takes a free place. The control goes on with that
+  vehicle.
 
 ## Views
 
 - **From behind** is the view at the start.
 - **Sight** (`V`): the camera looks along the sight of the weapon and turns as fast as the gun does. The mark in the middle is
   the aim point.
-- **Commander** (`B`): the camera is at his hatch, and the gun stays where it is while you look around. Hold the left
-  mouse button to give the gunner a target: he turns the gun to the point you look at and fires when it is on it.
-- **First person of a soldier** (`V`): the camera is at his eyes, and you see his hands and his weapon. The right mouse
+- **Commander** (`B`): the camera is at his hatch, and the gun stays where it is while the view turns. Hold the left
+  mouse button to give the gunner a target: he turns the gun to the middle of the view and fires when it is on it.
+- **First person of a soldier** (`V`): the camera is at his eyes, and his hands and his weapon are in view. The right mouse
   button aims in every view. An option lets each soldier start in first person.
 
 ## Aiming
@@ -71,9 +73,9 @@ Time goes back to normal speed when you take a unit.
 - The gunner raises the gun for that range and for the drop of the shell type in use. A mortar or a howitzer fires in a
   high arc, with the charge that reaches the point. A howitzer fires straight at a near point. `out of range` means that
   no charge reaches the point.
-- The circle is where a shell hits if you fire now. 95 of 100 shells hit inside it. It is red on a unit of the other side
-  and green on one of your own. Wait until it sits on the ticks after a fast turn.
-- You can set the range yourself: choose `by the range marks` in the options. The gun then points straight at the middle
+- The circle is where a shell hits at this moment. 95 of 100 shells hit inside it. It is red on an enemy unit and green
+  on a friendly one. Wait until it sits on the ticks after a fast turn.
+- To set the range by hand, choose `by the range marks` in the options. The gun then points straight at the middle
   of the sight, and each mark shows where a shell is after that range, in hundreds of metres. Lay the mark for the range
   on the target.
 
@@ -89,7 +91,7 @@ The panel is in the bottom left corner of the screen. From top to bottom it show
 - The vehicle from above, with its turret as it stands now. A part is grey when it is intact, yellow or orange when it is
   damaged and red when it is broken. The parts are the tracks or wheels, the transmission, the engine, the fuel tanks, the
   ammunition, the radio, the battery, the barrel, and the drives of the gun and the turret.
-- The crew: `fit`, `hurt`, `badly hurt`, `dead` or `empty` for each place. The place you have is green.
+- The crew: `fit`, `hurt`, `badly hurt`, `dead` or `empty` for each place. The place in use is green.
 - The broken and the damaged parts by name, the speed, the gear and the fuel.
 
 For a soldier the panel shows his weapon with its rounds, his grenades and his health. `does not obey` means that he is
@@ -109,27 +111,27 @@ instead of a new key leaves the control without one. Two controls on one key are
 | The range in the sight view is set    | `by the gunner`, or `by the range marks`                      |
 | Magnification, stronger magnification | How many times the sight view magnifies, without and with `Z` |
 | Magnification when a soldier aims     | The same for the right mouse button                           |
-| Soldiers start in first person        | The view when you take a soldier                              |
+| Soldiers start in first person        | The view when the control of a soldier starts                 |
 | Mouse sensitivity                     | Radians of turn for one count of mouse movement               |
 | Metres behind, metres above           | The camera behind a vehicle or a soldier                      |
 | Status panel, size of the panel       | Hide the panel, or make it larger or smaller                  |
 | Mark where the shell will hit         | The circle                                                    |
 
-The game binds almost every key. Before you move a control to a new key, make sure the game does not use that key
-in a battle.
+The game binds almost every key. Before the change of a control, make sure that the game does not use the new key in a
+battle.
 
 ## Limits
 
-- You can take units of your own side only.
+- Only friendly units can be controlled.
 - A vehicle without a driver does not move, and a weapon without a man does not aim or fire. A gun that has lost too
   many men cannot be pushed.
-- A plane or helicopter without an order flies home when you release it. The game gives it one flight in a battle, so
+- A plane or helicopter without an order flies home after its release. The game gives it one flight in a battle, so
   it does not come back. Give it an order first, and it goes on with that.
 - Bombs and rockets have no mark that shows where they fall.
-- Your soldier does not go to ground under fire as his squad does: he obeys you. A wounded or stunned soldier does
+- A soldier under control does not go to ground under fire as his squad does: he obeys the player. A wounded or stunned soldier does
   not obey until he is fit again.
 - A soldier fires the first weapon he carries.
-- Units of the other side that your side does not see stay hidden, also from this camera.
+- Enemy units out of the friendly side's sight stay hidden, also from this camera.
 - After the end of a battle, when the game shows its results, the mod waits and the units do not obey.
 
 ## Console

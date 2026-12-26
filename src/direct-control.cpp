@@ -1,4 +1,4 @@
-// Direct Control: take over any vehicle, gun or soldier yourself. W A S D move, the mouse aims, the buttons fire.
+// Direct Control: take over any vehicle, gun or soldier. W A S D move, the mouse aims, the buttons fire.
 #include "direct-control.h"
 
 #include <algorithm>

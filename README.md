@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/MattFor/graviteam-tactics-direct-control)](https://github.com/MattFor/graviteam-tactics-direct-control/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Mod for Graviteam Tactics: Tunisia 1943 and Mius-Front that lets you take over any vehicle, gun or soldier.
+Mod for Graviteam Tactics: Tunisia 1943 and Mius-Front that gives direct control of any vehicle, gun or soldier.
 
 ![Four views of Direct Control: a KV-1 fires, its sight, the status panel with a broken engine and the controls, and a soldier in first person](docs/images/showcase.png)
 
@@ -36,7 +36,7 @@ unzip graviteam-tactics-direct-control.zip
 On Windows, extract both zips into the game folder.
 
 On Linux, set the Steam launch options to `WINEDLLOVERRIDES="dinput8,dbghelp=n,b" %command%` for the first start.
-The modkit then saves this setting, and you can clear the launch options.
+The modkit then saves this setting. After that, the launch options can be empty again.
 
 ## Usage
 
@@ -45,7 +45,7 @@ In a battle, select a unit and press `\`:
 | Key                | Action                                            |
 |--------------------|---------------------------------------------------|
 | `\`                | Take the selected unit, or release it             |
-| `W` `A` `S` `D`    | Drive and turn; a soldier goes where you look     |
+| `W` `A` `S` `D`    | Drive and turn; a soldier goes in the view        |
 | `Shift`, `C`       | A soldier sprints; he lies down or stands up      |
 | Mouse              | Aim                                               |
 | Left mouse button  | Fire the weapon in use                            |
