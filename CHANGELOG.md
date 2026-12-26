@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.2.1] - 15:26 CET 26-12-2026
 
 ### Fixed
 
@@ -72,6 +72,7 @@ This version needs the modkit 1.1.0 or later. Update both.
 - Move a soldier on foot: he walks, runs, lies down, aims and fires.
 - Settings for the keys and the camera in `direct-control.ini`.
 
+[1.2.1]: https://github.com/MattFor/graviteam-tactics-direct-control/releases/tag/v1.2.1
 [1.2.0]: https://github.com/MattFor/graviteam-tactics-direct-control/releases/tag/v1.2.0
 [1.1.0]: https://github.com/MattFor/graviteam-tactics-direct-control/releases/tag/v1.1.0
 [1.0.0]: https://github.com/MattFor/graviteam-tactics-direct-control/releases/tag/v1.0.0
