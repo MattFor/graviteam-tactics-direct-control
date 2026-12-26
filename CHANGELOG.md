@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- The key that takes a unit does nothing else in the game. It also switched the arrow for indirect fire on.
+
 ## [1.2.0] - 12:49 CET 26-12-2026
 
 This version needs the modkit 1.2.0 or later. Update both.
