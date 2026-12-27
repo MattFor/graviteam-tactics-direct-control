@@ -6,7 +6,7 @@
 
 Mod for Graviteam Tactics and Steel Armor: Blaze of War that gives direct control of any vehicle, gun or soldier.
 
-![Four views of Direct Control: a KV-1 fires, its sight, the status panel, and a soldier in first person](docs/images/showcase.png)
+![Four views of Direct Control: a T-34 with its platoon, the view out of the hatch of a Churchill, a half-track with its squad, and a soldier in first person](docs/images/showcase.png)
 
 ## Features
 
