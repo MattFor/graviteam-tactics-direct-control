@@ -2,7 +2,7 @@
 # Plays the saved battle without a window and checks that Direct Control drives, aims and fires a tank,
 # and moves and fires a soldier on foot. Needs the modkit and the mod in the game folder, and the modkit's
 # gtctl on PATH or its path in GTCTL.
-# Usage: [GTCTL=PATH] [GT_UNIT=NAME] [GT_SOLDIER=NAME] tests/battle [SCREENSHOT.png]
+# Usage: [GTCTL=PATH] [GT_APP=ID] [GT_UNIT=NAME] [GT_SOLDIER=NAME] tests/battle [SCREENSHOT.png]
 set -eu
 gt=${GTCTL:-gtctl}
 shot="${1:-}"
@@ -15,6 +15,9 @@ check() { if awk "BEGIN { exit !($2) }"; then echo "ok   $1"; else
     failed=1
 fi; }
 failed=0
+# places in the engine: 64-bit games, or Steel Armor
+tanks=tec_ soldiers_weapon='B_792 ' fov_at=3d8 eye_at=2e0 side_at=260 unit_side=820 grenades_at='4140]+31c' menu_off=do_main_return
+[ "${GT_APP:-}" = 286280 ] && tanks=techn_ soldiers_weapon='B_762M ' fov_at=334 eye_at=e0 side_at=274 unit_side=54c grenades_at='1ab0]+240' menu_off=do_ingmenu_off
 
 "$gt" stop
 "$gt" run >/dev/null
@@ -23,6 +26,7 @@ failed=0
 # The pause key ends a deployment, then stops and starts the clock. A press during the load is lost.
 timer() { "$gt" cmd read f32 @i_trigman:trigman+2a4 1; } # a trigger timer: it moves only while the clock runs
 runs() {
+    [ "${GT_APP:-}" = 286280 ] && return # its battle runs from the start
     t=$(timer)
     pause 1
     [ "$(timer)" != "$t" ]
@@ -34,7 +38,7 @@ until runs || [ $tries = 5 ]; do
     tries=$((tries + 1))
 done
 unit=${GT_UNIT:-}
-for name in $("$gt" cmd objects i_techn:tec_ | cut -d' ' -f1 | cut -d: -f2); do
+for name in $("$gt" cmd objects "i_techn:$tanks" | cut -d' ' -f1 | cut -d: -f2); do
     [ -n "$unit" ] && break
     # the first tank of the player's side
     case $("$gt" cmd direct-control state "$name") in *' kind 0 '*) "$gt" cmd direct-control take "$name" >/dev/null && unit=$name ;; esac
@@ -78,14 +82,14 @@ pause 0.2
 "$gt" cmd key 1 up >/dev/null
 check "the left button fires the main gun" "$(field shots) >= 1"
 
-fov=$("$gt" cmd read f32 @i_gamecam:gamecam+3d8 1)
+fov=$("$gt" cmd read f32 @i_gamecam:gamecam+$fov_at 1)
 "$gt" cmd key 0x56 >/dev/null # V
 pause 1
-check "V zooms the sight view in" "$("$gt" cmd read f32 @i_gamecam:gamecam+3d8 1) < $fov / 2"
+check "V zooms the sight view in" "$("$gt" cmd read f32 @i_gamecam:gamecam+$fov_at 1) < $fov / 2"
 "$gt" cmd key 0x20 down >/dev/null # Space: two readings of a tank that rolls do not compare
 pause 4
 "$gt" cmd key 0x20 up >/dev/null
-eye() { "$gt" cmd read f32 @i_gamecam:gamecam+2e0 3; }
+eye() { "$gt" cmd read f32 @i_gamecam:gamecam+$eye_at 3; }
 # shellcheck disable=SC2046
 set -- $(eye) $("$gt" cmd sight "$unit" | grep -m1 wp_gunner | grep -o 'eye [-0-9.]* [-0-9.]* [-0-9.]*' | cut -d' ' -f2-) $(field heading) $(field turret)
 check "the camera is on the gunner's line of sight" "(($1 - $4) * cos($7 + $8) - ($3 - $6) * sin($7 + $8)) ^ 2 < 0.02"
@@ -156,13 +160,17 @@ done
 pause 2
 check "the menu covers the battle" "$(field covered) == 1 && $(field taken) == 1"
 [ -n "$shot" ] && "$gt" shot "${shot%.png}-menu.png"
-"$gt" cmd control do_main_return >/dev/null
+"$gt" cmd control $menu_off >/dev/null
 pause 2
 check "the tank obeys again after the menu" "$(field covered) == 0 && $(field taken) == 1"
 runs || "$gt" cmd control do_pause >/dev/null
 
 "$gt" cmd key 0x53 down >/dev/null # S
-pause 5
+tries=0
+until awk "BEGIN { exit !($(field speed) < -1) }" || [ $tries = 15 ]; do
+    pause 1
+    tries=$((tries + 1))
+done
 check "S drives in reverse" "$(field speed) < -1 && $(field gear) < 0"
 "$gt" cmd key 0x53 up >/dev/null
 "$gt" cmd key 0x20 down >/dev/null # Space
@@ -190,25 +198,30 @@ check "F gets him into it again" "$(now | grep -c "$tank") == 1 && $(field taken
 "$gt" cmd key 0xdc >/dev/null # the backslash key
 pause 1
 check "the toggle key gives the tank back" "$(field taken) == 0"
-check "and the view is as wide as before" "$("$gt" cmd read f32 @i_gamecam:gamecam+3d8 1) == $fov"
+check "and the view is as wide as before" "$("$gt" cmd read f32 @i_gamecam:gamecam+$fov_at 1) == $fov"
 
 # A soldier on foot. The saved battle has them only on the other side: the test plays that side while it takes him.
 unit=${GT_SOLDIER:-}
 for name in $("$gt" cmd objects i_human:hum_ | cut -d' ' -f1 | cut -d: -f2); do
     [ -n "$unit" ] && break
-    case $("$gt" cmd direct-control state "$name") in *'on_foot 1 able 1'*'weapon B_792 '*) unit=$name ;; esac
+    case $("$gt" cmd direct-control state "$name") in *'on_foot 1 able 1'*"weapon $soldiers_weapon"*) unit=$name ;; esac
 done
 [ -n "$unit" ] || {
     echo "FAIL no rifleman on foot in this battle: set GT_IMAGE to another one, or GT_SOLDIER"
     exit 1
 }
-side=$("$gt" cmd read u32 @i_gamespec:gamespec+260 1)
-"$gt" cmd write u32 @i_gamespec:gamespec+260 "$("$gt" cmd read u32 "@i_human:$unit+820" 1)" >/dev/null
+side=$("$gt" cmd read u32 @i_gamespec:gamespec+$side_at 1)
+"$gt" cmd write u32 @i_gamespec:gamespec+$side_at "$("$gt" cmd read u32 "@i_human:$unit+$unit_side" 1)" >/dev/null
 "$gt" cmd direct-control take "$unit" >/dev/null
 # shellcheck disable=SC2086 # one number with a space after it
-"$gt" cmd write u32 @i_gamespec:gamespec+260 $side >/dev/null
+"$gt" cmd write u32 @i_gamespec:gamespec+$side_at $side >/dev/null
 echo "moving $unit"
 check "a soldier on foot can be taken" "$(field taken) == 1"
+pause 4 # a pose that the battle gave him comes to its end first
+[ "$(field prone)" -eq 1 ] && {
+    "$gt" cmd key 0x43 >/dev/null # C
+    pause 5
+}
 
 "$gt" cmd direct-control look 0.5 -0.02 >/dev/null
 # shellcheck disable=SC2046
@@ -238,11 +251,11 @@ check "Shift makes him sprint" "sqrt(($1 - $x0)^2 + ($3 - $z0)^2) / ($4 - $t0) >
 "$gt" cmd key 0x56 >/dev/null # V
 pause 1
 # shellcheck disable=SC2046
-set -- $(field pos 3) $("$gt" cmd read f32 @i_gamecam:gamecam+2e0 3)
+set -- $(field pos 3) $("$gt" cmd read f32 @i_gamecam:gamecam+$eye_at 3)
 check "V is first person: the camera is at his head" "sqrt(($1 - $4)^2 + ($3 - $6)^2) < 1"
 "$gt" cmd key 2 down >/dev/null # the right mouse button
 pause 1
-check "the right button aims" "$("$gt" cmd read f32 @i_gamecam:gamecam+3d8 1) < $fov * 0.6"
+check "the right button aims" "$("$gt" cmd read f32 @i_gamecam:gamecam+$fov_at 1) < $fov * 0.6"
 "$gt" cmd key 2 up >/dev/null
 "$gt" cmd key 0x56 >/dev/null
 
@@ -264,10 +277,14 @@ done
 # shots only: the game also refills a soldier's rounds from what his squad carries
 check "the left button fires his weapon" "$(field shots) > 0"
 
-grenades() { "$gt" cmd read u32 "[@i_human:$unit+4140]+31c" 1; }
+grenades() { "$gt" cmd read u32 "[@i_human:$unit+$grenades_at" 1; }
 thrown=$(grenades)
 "$gt" cmd key 0x47 >/dev/null # G
-pause 9
+tries=0
+until [ "$(grenades)" != "$thrown" ] || [ $tries = 20 ]; do
+    pause 1
+    tries=$((tries + 1))
+done
 check "G throws a grenade" "$(grenades) == $thrown + 1"
 
 "$gt" cmd key 0xdc >/dev/null

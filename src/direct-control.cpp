@@ -363,7 +363,7 @@ namespace
 	// Runs once a frame, before the game moves its camera.
 	void frame( void*, void* message, void* )
 	{
-		const float dt = *( float* )( ( char* )message + 0x10 ); // the seconds this frame takes
+		const float dt = *( float* )( ( char* )message + 2 * sizeof( void* ) ); // the seconds this frame takes
 		if ( *boarding && !vehicle && !soldier )
 		{
 			// the vehicle obeys once a fit man is aboard

@@ -23,6 +23,8 @@ namespace
 		                                        : 0xffb4b8a8;
 	}
 
+	const float foot = sizeof( void* ) == 4 ? 70 : 20; // Steel Armor, the 32-bit game, has a row of buttons down there
+
 	// Text rows from top to bottom.
 	struct rows
 	{
@@ -279,7 +281,7 @@ namespace
 		}
 		const float middle = std::max( 160 * s, ( float )std::min( places, 9 ) * line );
 		const float height = 2 * pad + ( float )( 3 + types + broken + hurt ) * line + middle + 10 * s;
-		const float left = 20 * s, top = ( float )h - 20 * s - height;
+		const float left = 20 * s, top = ( float )h - foot * s - height;
 		gt->draw_rect( left, top, width, height, back );
 		rows r{ left + pad, top + pad, width - 2 * pad, size };
 
@@ -349,7 +351,7 @@ namespace
 		const float pad = 12 * s, width = 300 * s, size = 18 * s, line = size * 1.25f;
 		gtm_weapon  grenades;
 		bool        throws = !gt->soldier_weapon( soldier, 1, &grenades ) && grenades.rounds > 0;
-		const float height = 2 * pad + ( throws ? 5 : 4 ) * line, left = 20 * s, top = ( float )h - 20 * s - height;
+		const float height = 2 * pad + ( throws ? 5 : 4 ) * line, left = 20 * s, top = ( float )h - foot * s - height;
 		gt->draw_rect( left, top, width, height, back );
 		rows r{ left + pad, top + pad, width - 2 * pad, size };
 		char right[48], key[32], text[48];

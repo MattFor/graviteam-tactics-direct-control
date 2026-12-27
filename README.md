@@ -4,9 +4,9 @@
 [![Release](https://img.shields.io/github/v/release/MattFor/graviteam-tactics-direct-control)](https://github.com/MattFor/graviteam-tactics-direct-control/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Mod for Graviteam Tactics: Tunisia 1943 and Mius-Front that gives direct control of any vehicle, gun or soldier.
+Mod for Graviteam Tactics and Steel Armor: Blaze of War that gives direct control of any vehicle, gun or soldier.
 
-![Four views of Direct Control: a KV-1 fires, its sight, the status panel with a broken engine and the controls, and a soldier in first person](docs/images/showcase.png)
+![Four views of Direct Control: a KV-1 fires, its sight, the status panel, and a soldier in first person](docs/images/showcase.png)
 
 ## Features
 
@@ -19,8 +19,8 @@ Mod for Graviteam Tactics: Tunisia 1943 and Mius-Front that gives direct control
 
 ## Requirements
 
-- Graviteam Tactics: Tunisia 1943 or Mius-Front from Steam. Tested on Windows 11 and on Linux with Proton.
-- [Graviteam Tactics Modkit](https://github.com/MattFor/graviteam-tactics-modkit) 1.3.1 or later, which loads the mod.
+- Tunisia 1943, Mius-Front or Steel Armor from Steam, on Windows 11 or on Linux with Proton.
+- [Graviteam Tactics Modkit](https://github.com/MattFor/graviteam-tactics-modkit) 1.4.0 or later, which loads the mod.
 
 ## Install
 
@@ -35,8 +35,10 @@ unzip graviteam-tactics-direct-control.zip
 
 On Windows, extract both zips into the game folder.
 
-On Linux, set the Steam launch options to `WINEDLLOVERRIDES="dinput8,dbghelp=n,b" %command%` for the first start.
-The modkit saves this setting. Then clear the launch options.
+Steel Armor needs the two zips with `-steel-armor` in the name. It is tested on Linux only.
+
+On Linux, set the Steam launch options to `WINEDLLOVERRIDES="dinput8,dbghelp,x3daudio1_7=n,b" %command%`
+for the first start. The modkit saves this setting. Then clear them.
 
 ## Usage
 
@@ -58,16 +60,16 @@ In a battle, select a unit and press `\`:
 | `F`                | A soldier gets into a vehicle or to a gun, or out |
 | `F1`, `Insert`     | Show the controls; change them                    |
 
-[The guide](docs/guide.md) has all keys, the views, the aim marks, the options and the limits.
+[The guide](docs/guide.md) has all keys, views, aim marks, options and limits.
 
 ## Building
 
-It needs CMake and MinGW-w64. `src/gtmod.h` is a copy of the modkit's header.
+With CMake and MinGW-w64. For Steel Armor: preset `mingw32`, folder `build32`.
 
 ```sh
 cmake --preset mingw && cmake --build --preset mingw
 cmake --install build --prefix "GAME FOLDER"
-tests/battle    # plays the saved battle without a window; needs the modkit's gtctl on PATH
+tests/battle    # needs the gtctl of the modkit on PATH
 ```
 
 ## Removal

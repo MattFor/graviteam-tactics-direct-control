@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Steel Armor: Blaze of War, with the zip that has `-steel-armor` in its name. It needs the modkit 1.4.0 or later.
+
 ## [1.2.1] - 15:26 CET 26-12-2026
 
 ### Fixed
