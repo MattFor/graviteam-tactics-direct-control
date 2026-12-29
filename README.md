@@ -20,7 +20,7 @@ Mod for Graviteam Tactics and Steel Armor: Blaze of War that gives direct contro
 ## Requirements
 
 - Tunisia 1943, Mius-Front or Steel Armor from Steam, on Windows 11 or on Linux with Proton.
-- [Graviteam Tactics Modkit](https://github.com/MattFor/graviteam-tactics-modkit) 1.4.0 or later, which loads the mod.
+- [Graviteam Tactics Modkit](https://github.com/MattFor/graviteam-tactics-modkit) 1.5.0 or later, which loads the mod.
 
 ## Install
 

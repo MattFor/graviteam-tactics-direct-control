@@ -31,8 +31,8 @@ on. A soldier goes in the chosen direction and fires at the aim point.
 | `F1`               | Show the controls                                              | The same                           |
 
 During direct control the game does not get the keys and buttons in the table. All other keys work as usual: pause, time
-speed, orders for other units. While the menu or the map is open, the game has all keys and the mouse again, and the
-unit waits. The control can also start on the map: the camera goes down to the unit. Time goes back to normal speed
+speed, orders for other units. While the menu or the map is open, the game has all keys and the mouse again, its
+cursor shows, and the unit waits. The control can also start on the map: the camera goes down to the unit. Time goes back to normal speed
 when the control starts.
 
 ## Kinds of units
@@ -60,7 +60,8 @@ when the control starts.
 
 - **From behind** is the view at the start.
 - **Sight** (`V`): the camera looks along the sight of the weapon and turns as fast as the gun does. The mark in the middle is
-  the aim point.
+  the aim point. When the mouse goes farther than the gun, the gun and the view follow at the speed of the turret. A
+  movement back stops them at once.
 - **Commander** (`B`): the camera is at his hatch, and the gun stays where it is while the view turns. Hold the left
   mouse button to give the gunner a target: he turns the gun to the middle of the view and fires when it is on it.
 - **First person of a soldier** (`V`): the camera is at his eyes, and his hands and his weapon are in view. The right mouse

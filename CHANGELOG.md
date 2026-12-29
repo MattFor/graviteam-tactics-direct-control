@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+This version needs the modkit 1.5.0 or later.
+
+### Changed
+
+- In the sight view, a movement of the mouse back to the gun stops the turn at once. Before, the view waited until the mouse
+  had made up for all that the gun had not turned yet.
+
+### Fixed
+
+- The aim is smooth: all movements of the mouse count, and the sight view follows the gun without steps.
+- The cursor is hidden while the player controls a unit. The menu and the map show it again.
+
 ## [1.3.0] - 02:09 CET 27-12-2026
 
 ### Added

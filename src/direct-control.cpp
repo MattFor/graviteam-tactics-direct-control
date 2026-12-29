@@ -24,7 +24,10 @@ using namespace dc;
 
 namespace
 {
-	float yaw, pitch;   // where the player looks
+	float yaw, pitch;           // where the player looks
+	float gun_yaw, gun_pitch;   // the middle of the sight view: where the gun shoots, without the steps of the simulation
+	float lead_yaw, lead_pitch; // how far the aim point is ahead of the sight view while the gun still turns
+	bool  gun_known;
 	float fov;          // the game's own field of view, to put back
 	bool  strong;       // the higher magnification
 	bool  aiming;       // the soldier looks along his weapon while the button is held
@@ -54,6 +57,7 @@ namespace
 		}
 		gt->vehicle_release();
 		gt->soldier_release();
+		gt->mouse_hold( 0 );
 		capture( 0 );
 		vehicle = soldier = nullptr;
 		*rider = *boarding = 0;
@@ -301,8 +305,15 @@ namespace
 		return true;
 	}
 
+	// A movement of the mouse back to the gun. What the gun has not turned yet goes ten times as fast, or the player would
+	// wait for the view to come back.
+	float turned( float lead, float by )
+	{
+		return lead * by < 0 ? by + std::copysign( std::min( 9 * fabsf( by ), fabsf( lead ) ), by ) : by;
+	}
+
 	// A sight turns with its gun: the view stays near the point where the gun shoots and follows it as fast as it turns.
-	void hold_to_gun( const float eye[3], const gtm_vehicle_state& state, float angle, float* view_yaw, float* view_pitch )
+	void hold_to_gun( const float eye[3], const gtm_vehicle_state& state, float angle, float dt, float* view_yaw, float* view_pitch )
 	{
 		float range = 0, point[3];
 		for ( int i = 0; i < 3; ++i )
@@ -311,14 +322,20 @@ namespace
 		}
 		if ( gt->shell_path( vehicle, sqrtf( range ), point ) < 0 || state.gun_forward[1] > 0.4f )
 		{
+			gun_known = false;
 			return; // a howitzer looks at the target, not along its barrel
 		}
-		float to[3]     = { point[0] - eye[0], point[1] - eye[1], point[2] - eye[2] };
-		float gun_yaw   = atan2f( to[0], to[2] );
-		float gun_pitch = atan2f( to[1], hypotf( to[0], to[2] ) );
-		float limit     = angle * 0.35f;
-		*view_yaw       = gun_yaw + std::clamp( remainderf( yaw - gun_yaw, 6.2831853f ), -limit, limit );
-		*view_pitch     = gun_pitch + std::clamp( pitch - gun_pitch, -limit, limit );
+		float to[3] = { point[0] - eye[0], point[1] - eye[1], point[2] - eye[2] };
+		// the gun turns in steps of the simulation, and the drop of the shell jumps with the range from a wall to the hills behind it
+		float ease = gun_known ? 1 - expf( -dt / 0.06f ) : 1;
+		gun_yaw += remainderf( atan2f( to[0], to[2] ) - gun_yaw, 6.2831853f ) * ease;
+		gun_pitch += ( atan2f( to[1], hypotf( to[0], to[2] ) ) - gun_pitch ) * ease;
+		gun_known   = true;
+		float limit = angle * 0.35f, ahead = remainderf( yaw - gun_yaw, 6.2831853f );
+		*view_yaw   = gun_yaw + std::clamp( ahead, -limit, limit );
+		*view_pitch = gun_pitch + std::clamp( pitch - gun_pitch, -limit, limit );
+		lead_yaw    = ahead - std::clamp( ahead, -limit, limit );
+		lead_pitch  = pitch - *view_pitch;
 	}
 
 	// Moves the eye along the line of sight to the muzzle: the barrel is out of the picture, and the aim stays the same.
@@ -399,13 +416,15 @@ namespace
 			}
 			if ( covered )
 			{
+				gt->mouse_hold( 0 );
 				return;
 			}
 		}
 		if ( !vehicle && !soldier )
 		{
 			// the game's own use of the key, indirect fire, must not start with the same press
-			void* unit = gt->in_battle() ? gt->selected() : nullptr;
+			// but it does where the host of a multiplayer battle allows no control
+			void* unit = gt->in_battle() && !( gt->session( -1 ) & GTM_NO_CONTROL ) ? gt->selected() : nullptr;
 			gt->capture_key( set.toggle, unit && gt->unit_is_players( unit ) );
 		}
 		if ( gt->key_pressed( set.toggle ) )
@@ -510,8 +529,8 @@ namespace
 		gt->camera_fov( angle );
 		int dx, dy;
 		gt->mouse_delta( &dx, &dy );
-		yaw += ( float )dx * set.sensitivity * angle / fov;
-		pitch -= ( float )dy * set.sensitivity * angle / fov;
+		yaw += turned( lead_yaw, ( float )dx * set.sensitivity * angle / fov );
+		pitch += turned( lead_pitch, ( float )-dy * set.sensitivity * angle / fov );
 		// up to where guns against aircraft and mortars point
 		pitch = std::clamp( pitch, -1.2f, 1.3f );
 
@@ -551,22 +570,18 @@ namespace
 		}
 		float eye[3] = { pivot[0] - look[0] * back, pivot[1] - look[1] * back, pivot[2] - look[2] * back };
 		looked_at    = gt->ray_hit( pivot, look, vehicle ? vehicle : soldier, target );
+		lead_yaw = lead_pitch = 0;
 		if ( in_vehicle && view == VIEW_SIGHT )
 		{
-			hold_to_gun( eye, state, angle, &view_yaw, &view_pitch );
+			hold_to_gun( eye, state, angle, dt, &view_yaw, &view_pitch );
 			clear_barrel( state, view_yaw, view_pitch, eye );
 		}
-		gt->camera_set( eye, view_yaw, view_pitch );
-
-		// the game's own cursor stays in the middle of the screen and marks the aim point
-		if ( HWND window = GetActiveWindow() )
+		else
 		{
-			RECT area;
-			GetClientRect( window, &area );
-			POINT middle = { area.right / 2, area.bottom / 2 };
-			ClientToScreen( window, &middle );
-			SetCursorPos( middle.x, middle.y );
+			gun_known = false;
 		}
+		gt->camera_set( eye, view_yaw, view_pitch );
+		gt->mouse_hold( 1 );
 
 		float ahead = ( float )( gt->key_down( set.forward ) - gt->key_down( set.back ) );
 		float side  = ( float )( gt->key_down( set.right ) - gt->key_down( set.left ) );
@@ -759,9 +774,9 @@ const char* dc::place_name( const char* name )
 
 int gtm_mod_init( const gtm_api* api )
 {
-	if ( api->version < 3 )
+	if ( api->version < 5 )
 	{
-		api->log( "direct-control: this version needs the modkit 1.2.0 or later" );
+		api->log( "direct-control: this version needs the modkit 1.5.0 or later" );
 		return 1;
 	}
 	gt = api;

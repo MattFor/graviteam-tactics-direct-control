@@ -16,7 +16,7 @@ check() { if awk "BEGIN { exit !($2) }"; then echo "ok   $1"; else
 fi; }
 failed=0
 # places in the engine: 64-bit games, or Steel Armor
-tanks=tec_ soldiers_weapon='B_792 ' fov_at=3d8 eye_at=2e0 side_at=260 unit_side=820 grenades_at='4140]+31c' menu_off=do_main_return
+tanks=tec_ soldiers_weapon='B_792 ' fov_at=gamecam_fov eye_at=gamecam_eye side_at=gamespec_player_side unit_side=unit_side grenades_at='human_weapons]+human_weapon_size+weapon_shots' menu_off=do_main_return
 [ "${GT_APP:-}" = 286280 ] && tanks=techn_ soldiers_weapon='B_762M ' fov_at=334 eye_at=e0 side_at=274 unit_side=54c grenades_at='1ab0]+240' menu_off=do_ingmenu_off
 
 "$gt" stop
@@ -95,12 +95,14 @@ set -- $(eye) $("$gt" cmd sight "$unit" | grep -m1 wp_gunner | grep -o 'eye [-0-
 check "the camera is on the gunner's line of sight" "(($1 - $4) * cos($7 + $8) - ($3 - $6) * sin($7 + $8)) ^ 2 < 0.02"
 "$gt" cmd key 0x56 >/dev/null
 
-"$gt" cmd key 0x42 >/dev/null # B
-pause 1
+"$gt" cmd key 0x42 >/dev/null      # B
+"$gt" cmd key 0x20 down >/dev/null # on a slope the tank rolls, and the gun turns to stay on its point
+pause 2
 t0=$(field turret)
 "$gt" cmd direct-control look 0 -0.03 >/dev/null
 pause 3
 check "the gun stays when the commander looks around" "sin($(field turret) - $t0) ^ 2 < 0.001"
+"$gt" cmd key 0x20 up >/dev/null
 "$gt" cmd key 0x42 >/dev/null
 
 tries=0
