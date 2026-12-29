@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(graviteam-tactics-direct-control VERSION 1.3.0 LANGUAGES CXX)
+project(graviteam-tactics-direct-control VERSION 1.4.0 LANGUAGES CXX)
 
 if(NOT WIN32 OR MSVC)
 	message(FATAL_ERROR "Build with MinGW-w64: cmake --preset mingw, or --preset mingw32 for the 32-bit games")
