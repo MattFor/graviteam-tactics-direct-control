@@ -83,4 +83,4 @@ Delete `direct-control.dll` and `direct-control.ini` from `modkit/mods` in the g
 
 MIT, see [LICENSE](LICENSE). By [MattFor](https://github.com/MattFor).
 
-This project is not affiliated with Graviteam. It holds no game files.
+This project is not affiliated with [Graviteam](https://graviteam.com/). It holds no game files.
